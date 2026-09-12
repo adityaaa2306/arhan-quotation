@@ -1,0 +1,103 @@
+import type { ComputedLine } from "../../types/quotation";
+import { formatINRCurrency } from "../../utils/money";
+import { FitAmount } from "./FitAmount";
+
+type Props = {
+  lines: ComputedLine[];
+  probeEmpty?: boolean;
+};
+
+function cell(value: string | number | null | undefined, fallback = "") {
+  if (value === null || value === undefined || value === "") return fallback;
+  return String(value);
+}
+
+export function AtplProductTable({ lines, probeEmpty = false }: Props) {
+  return (
+    <table className="atpl-table">
+      <colgroup>
+        <col className="col-sr" />
+        <col className="col-part" />
+        <col className="col-desc" />
+        <col className="col-make" />
+        <col className="col-hsn" />
+        <col className="col-gst" />
+        <col className="col-qty" />
+        <col className="col-price" />
+        <col className="col-taxable" />
+        <col className="col-total" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Sr.</th>
+          <th>Part No.</th>
+          <th>Model / Description</th>
+          <th>Make</th>
+          <th>HSN / SAC</th>
+          <th>GST %</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Taxable Value</th>
+          <th>Total Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line) => {
+          const blank = !line.partNumber && !line.description && !line.make;
+          const dash = blank ? "" : "—";
+          return (
+            <tr key={line.id} data-q-row="item">
+              <td className="center">{line.sr}</td>
+              <td className="center">{cell(line.partNumber, dash)}</td>
+              <td className="desc">{line.description}</td>
+              <td className="center">{cell(line.make, dash)}</td>
+              <td className="center">{cell(line.hsn, dash)}</td>
+              <td className="center">
+                {line.gst === null || line.gst === undefined ? dash : `${line.gst}%`}
+              </td>
+              <td className="center">{cell(line.quantity, dash)}</td>
+              <td className="money">
+                <FitAmount
+                  className="atpl-table__amount"
+                  text={formatINRCurrency(line.unitPrice)}
+                  preferredPt={8.4}
+                  minPt={6}
+                />
+              </td>
+              <td className="money">
+                <FitAmount
+                  className="atpl-table__amount"
+                  text={formatINRCurrency(line.taxableValue)}
+                  preferredPt={8.4}
+                  minPt={6}
+                />
+              </td>
+              <td className="money">
+                <FitAmount
+                  className="atpl-table__amount"
+                  text={formatINRCurrency(line.totalAmount)}
+                  preferredPt={8.4}
+                  minPt={6}
+                />
+              </td>
+            </tr>
+          );
+        })}
+        {probeEmpty ? (
+          <tr className="q-table__probe" data-q-row="probe">
+            <td className="center">&nbsp;</td>
+            <td className="center">&nbsp;</td>
+            <td className="desc">&nbsp;</td>
+            <td className="center">&nbsp;</td>
+            <td className="center">&nbsp;</td>
+            <td className="center">&nbsp;</td>
+            <td className="center">&nbsp;</td>
+            <td className="money">&nbsp;</td>
+            <td className="money">&nbsp;</td>
+            <td className="money">&nbsp;</td>
+          </tr>
+        ) : null}
+      </tbody>
+    </table>
+  );
+}

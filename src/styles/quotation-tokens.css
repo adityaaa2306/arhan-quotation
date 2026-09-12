@@ -1,0 +1,36 @@
+/* Modern quotation design tokens — one change updates the whole sheet.
+   Weights in use: 400 Regular, 500 Medium, 600 SemiBold, 700 Bold.
+   Do not use 800 on this template. */
+.qm-page {
+  --qm-font: "Montserrat", sans-serif;
+
+  --qm-red: #e31b23;
+  --qm-charcoal: var(--quotation-grey, #343B41);
+  --qm-ink: #1f2933;
+  --qm-muted: #6b7280;
+  --qm-line: #d9dee3;
+  --qm-paper: #ffffff;
+  --qm-panel: #f5f6f8;
+  --qm-navy: var(--qm-charcoal);
+
+  --qm-weight-regular: 400;
+  --qm-weight-medium: 500;
+  --qm-weight-semibold: 600;
+  --qm-weight-bold: 700;
+
+  --qm-size-company: 24px;
+  --qm-size-tagline: 12px;
+  --qm-size-display: 32px;
+  --qm-size-meta: 12px;
+  --qm-size-info: 12px;
+  --qm-size-section: 12px;
+  --qm-size-title: 17px;
+  --qm-size-page: 12px;
+  --qm-size-body: 12px;
+  --qm-size-table: 11px;
+  --qm-size-table-head: 11px;
+  --qm-size-grand-label: 13px;
+  --qm-size-grand: 18px;
+  --qm-size-footer: 10px;
+  --qm-size-notice: 11px;
+}
