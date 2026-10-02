@@ -1,4 +1,3 @@
-import { formatPreparedBy } from "../../data/quotations";
 import type { Customer, PreparedBy } from "../../types/quotation";
 
 type Props = {
@@ -10,20 +9,16 @@ type Props = {
   preparedBy: PreparedBy;
 };
 
-function formatAtplReference(value: string) {
-  const match = value.match(/^(.*?\bdated)\s+(\S[\s\S]*)$/i);
-  if (match) return `${match[1]}\n${match[2]}`;
-  return value;
-}
-
 function Panel({
   title,
   rows,
   tableClassName = "atpl-panel",
+  fillRest = false,
 }: {
   title: string;
-  rows: { label: string; value: string; wrap?: boolean }[];
+  rows: { label: string; value: string; wrap?: boolean; sign?: boolean }[];
   tableClassName?: string;
+  fillRest?: boolean;
 }) {
   return (
     <section className="atpl-block">
@@ -36,12 +31,37 @@ function Panel({
         </colgroup>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.label} className={row.wrap ? "atpl-panel__wrap" : undefined}>
+            <tr
+              key={row.label}
+              className={
+                row.sign
+                  ? "atpl-panel__prepared"
+                  : row.wrap
+                    ? "atpl-panel__wrap"
+                    : undefined
+              }
+            >
               <th scope="row">{row.label}</th>
               <td className="atpl-panel__colon">:</td>
-              <td className="atpl-panel__value">{row.value}</td>
+              <td className="atpl-panel__value">
+                {row.sign ? (
+                  <div className="atpl-prepared">
+                    <div className="atpl-prepared__who">{row.value || "\u00a0"}</div>
+                    <div className="atpl-prepared__sign" aria-hidden="true" />
+                  </div>
+                ) : (
+                  row.value
+                )}
+              </td>
             </tr>
           ))}
+          {fillRest ? (
+            <tr className="atpl-panel__filler" aria-hidden="true">
+              <th />
+              <td className="atpl-panel__colon" />
+              <td />
+            </tr>
+          ) : null}
         </tbody>
       </table>
     </section>
@@ -72,12 +92,13 @@ export function AtplCustomerMeta({
       <Panel
         title="QUOTATION DETAILS"
         tableClassName="atpl-panel atpl-panel--details"
+        fillRest
         rows={[
           { label: "Quotation No.", value: quotationNumber },
           { label: "Revision", value: revision },
           { label: "Date", value: date },
-          { label: "Reference", value: formatAtplReference(reference), wrap: true },
-          { label: "Prepared by", value: formatPreparedBy(preparedBy), wrap: true },
+          { label: "Reference", value: reference, wrap: true },
+          { label: "Prepared by", value: preparedBy.name.trim(), sign: true },
         ]}
       />
     </div>

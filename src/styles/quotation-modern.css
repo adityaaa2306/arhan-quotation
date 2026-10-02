@@ -455,16 +455,16 @@
   margin: 0 0 3mm;
 }
 
-.qm-table col.col-sr { width: 5%; }
-.qm-table col.col-part { width: 9%; }
-.qm-table col.col-desc { width: 36%; }
-.qm-table col.col-make { width: 7%; }
+.qm-table col.col-sr { width: 4.5%; }
+.qm-table col.col-part { width: 11%; }
+.qm-table col.col-desc { width: 29%; }
+.qm-table col.col-make { width: 6.5%; }
 .qm-table col.col-hsn { width: 6%; }
-.qm-table col.col-gst { width: 4.5%; }
 .qm-table col.col-qty { width: 4%; }
-.qm-table col.col-price { width: 9%; }
-.qm-table col.col-taxable { width: 9.75%; }
-.qm-table col.col-total { width: 9.75%; }
+.qm-table col.col-price { width: 9.5%; }
+.qm-table col.col-discount { width: 6.5%; }
+.qm-table col.col-discounted { width: 12%; }
+.qm-table col.col-total { width: 11%; }
 
 .qm-table th {
   background: var(--qm-red);
@@ -502,6 +502,12 @@
 }
 
 .qm-table td.center { text-align: center; }
+.qm-table td.part {
+  white-space: nowrap;
+  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
 .qm-table td.money {
   text-align: right;
   font-variant-numeric: tabular-nums;

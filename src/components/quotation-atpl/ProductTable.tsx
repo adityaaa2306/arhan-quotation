@@ -12,6 +12,12 @@ function cell(value: string | number | null | undefined, fallback = "") {
   return String(value);
 }
 
+function discountLabel(discount: number | null | undefined, blank: boolean) {
+  if (blank) return "";
+  if (discount === null || discount === undefined) return "—";
+  return `${discount}%`;
+}
+
 export function AtplProductTable({ lines, probeEmpty = false }: Props) {
   return (
     <table className="atpl-table">
@@ -21,10 +27,10 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
         <col className="col-desc" />
         <col className="col-make" />
         <col className="col-hsn" />
-        <col className="col-gst" />
         <col className="col-qty" />
         <col className="col-price" />
-        <col className="col-taxable" />
+        <col className="col-discount" />
+        <col className="col-discounted" />
         <col className="col-total" />
       </colgroup>
       <thead>
@@ -34,10 +40,10 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
           <th>Model / Description</th>
           <th>Make</th>
           <th>HSN / SAC</th>
-          <th>GST %</th>
           <th>Qty</th>
-          <th>Unit Price</th>
-          <th>Taxable Value</th>
+          <th>List Price</th>
+          <th>Discount</th>
+          <th>Discounted<br />Price (INR)</th>
           <th>Total Amount</th>
         </tr>
       </thead>
@@ -48,13 +54,21 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
           return (
             <tr key={line.id} data-q-row="item">
               <td className="center">{line.sr}</td>
-              <td className="center">{cell(line.partNumber, dash)}</td>
+              <td className="center part">
+                {line.partNumber ? (
+                  <FitAmount
+                    className="atpl-table__part"
+                    text={line.partNumber}
+                    preferredPt={8}
+                    minPt={5.5}
+                  />
+                ) : (
+                  dash
+                )}
+              </td>
               <td className="desc">{line.description}</td>
               <td className="center">{cell(line.make, dash)}</td>
               <td className="center">{cell(line.hsn, dash)}</td>
-              <td className="center">
-                {line.gst === null || line.gst === undefined ? dash : `${line.gst}%`}
-              </td>
               <td className="center">{cell(line.quantity, dash)}</td>
               <td className="money">
                 <FitAmount
@@ -64,10 +78,11 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
                   minPt={6}
                 />
               </td>
+              <td className="center">{discountLabel(line.discount, blank)}</td>
               <td className="money">
                 <FitAmount
                   className="atpl-table__amount"
-                  text={formatINRCurrency(line.taxableValue)}
+                  text={formatINRCurrency(line.discountedPrice)}
                   preferredPt={8.4}
                   minPt={6}
                 />
@@ -86,13 +101,13 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
         {probeEmpty ? (
           <tr className="q-table__probe" data-q-row="probe">
             <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
+            <td className="center part">&nbsp;</td>
             <td className="desc">&nbsp;</td>
             <td className="center">&nbsp;</td>
             <td className="center">&nbsp;</td>
             <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
             <td className="money">&nbsp;</td>
+            <td className="center">&nbsp;</td>
             <td className="money">&nbsp;</td>
             <td className="money">&nbsp;</td>
           </tr>

@@ -318,24 +318,76 @@
   height: 100%;
 }
 
+.atpl-panel--details th,
+.atpl-panel--details td {
+  height: auto;
+  padding: 0.4mm 1.2mm;
+  font-size: 7.8pt;
+}
+
 .atpl-panel--details tr {
-  height: 18%;
+  height: auto;
 }
 
 .atpl-panel--details tr.atpl-panel__wrap {
-  height: 23%;
-}
-
-.atpl-panel--details th,
-.atpl-panel--details td {
   height: auto;
 }
 
 .atpl-panel--details tr.atpl-panel__wrap > th,
 .atpl-panel--details tr.atpl-panel__wrap > td {
   vertical-align: top;
-  padding-top: 1mm;
-  padding-bottom: 1mm;
+  padding-top: 0.4mm;
+  padding-bottom: 0.4mm;
+}
+
+.atpl-panel--details tr.atpl-panel__prepared {
+  height: auto;
+}
+
+.atpl-panel--details tr.atpl-panel__prepared > th,
+.atpl-panel--details tr.atpl-panel__prepared > td {
+  height: auto;
+  vertical-align: top;
+  padding-top: 0.45mm;
+  padding-bottom: 0.6mm;
+}
+
+.atpl-prepared {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7mm;
+  height: auto;
+}
+
+.atpl-prepared__who {
+  min-height: 3.4mm;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.atpl-prepared__sign {
+  flex: 0 0 7mm;
+  width: 100%;
+  height: 7mm;
+  min-height: 7mm;
+  max-height: 7mm;
+  border: 0.18mm solid #c8c8c8;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.atpl-panel--details tr.atpl-panel__filler {
+  height: 100%;
+}
+
+.atpl-panel--details tr.atpl-panel__filler th,
+.atpl-panel--details tr.atpl-panel__filler td {
+  height: auto;
+  padding: 0;
+  border-top: 0;
 }
 
 .atpl-panel--terms th,
@@ -418,28 +470,29 @@
   margin: 0 0 2mm;
 }
 
-.atpl-table col.col-sr { width: 5%; }
-.atpl-table col.col-part { width: 10%; }
-.atpl-table col.col-desc { width: 36%; }
-.atpl-table col.col-make { width: 7%; }
+.atpl-table col.col-sr { width: 4.5%; }
+.atpl-table col.col-part { width: 11%; }
+.atpl-table col.col-desc { width: 29%; }
+.atpl-table col.col-make { width: 6.5%; }
 .atpl-table col.col-hsn { width: 6%; }
-.atpl-table col.col-gst { width: 4%; }
 .atpl-table col.col-qty { width: 4%; }
-.atpl-table col.col-price { width: 9%; }
-.atpl-table col.col-taxable { width: 9.5%; }
-.atpl-table col.col-total { width: 9.5%; }
+.atpl-table col.col-price { width: 9.5%; }
+.atpl-table col.col-discount { width: 6.5%; }
+.atpl-table col.col-discounted { width: 12%; }
+.atpl-table col.col-total { width: 11%; }
 
 .atpl-table th {
   background: #c10d12;
   color: #fff;
   font-weight: 700;
-  font-size: 7.6pt;
-  height: 5.2mm;
-  padding: 0.6mm 0.6mm;
+  font-size: 6.9pt;
+  height: auto;
+  min-height: 6.4mm;
+  padding: 0.5mm 0.35mm;
   border: 0.18mm solid #c10d12;
   text-align: center;
   vertical-align: middle;
-  line-height: 1.2;
+  line-height: 1.12;
   box-sizing: border-box;
   overflow-wrap: anywhere;
 }
@@ -459,6 +512,24 @@
   text-align: center;
   white-space: nowrap;
   overflow-wrap: normal;
+}
+.atpl-table td.part {
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  min-width: 0;
+}
+.atpl-table__part {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.15;
 }
 .atpl-table td.money {
   text-align: right;

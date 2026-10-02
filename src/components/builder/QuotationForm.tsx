@@ -249,7 +249,7 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
                 />
               </label>
               <label>
-                Unit Price
+                List Price
                 <input
                   type="number"
                   value={item.unitPrice ?? ""}
@@ -261,6 +261,18 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
                 />
               </label>
             </div>
+            <label>
+              Discount %
+              <input
+                type="number"
+                value={item.discount ?? ""}
+                onChange={(e) =>
+                  onChange(
+                    patchItem(data, item.id, { discount: numberOrNull(e.target.value) }),
+                  )
+                }
+              />
+            </label>
           </article>
         ))}
       </section>

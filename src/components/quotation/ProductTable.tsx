@@ -20,10 +20,10 @@ export function ProductTable({ lines, probeEmpty = false }: ProductTableProps) {
         <col className="col-desc" />
         <col className="col-make" />
         <col className="col-hsn" />
-        <col className="col-gst" />
         <col className="col-qty" />
         <col className="col-price" />
-        <col className="col-taxable" />
+        <col className="col-discount" />
+        <col className="col-discounted" />
         <col className="col-total" />
       </colgroup>
       <thead>
@@ -33,10 +33,10 @@ export function ProductTable({ lines, probeEmpty = false }: ProductTableProps) {
           <th>Model / Description</th>
           <th>Make</th>
           <th>HSN / SAC</th>
-          <th>GST %</th>
           <th>Qty</th>
-          <th>Unit Price</th>
-          <th>Taxable Value</th>
+          <th>List Price</th>
+          <th>Discount</th>
+          <th>Discounted Price (INR)</th>
           <th>Total Amount</th>
         </tr>
       </thead>
@@ -44,27 +44,29 @@ export function ProductTable({ lines, probeEmpty = false }: ProductTableProps) {
         {lines.map((line) => (
           <tr key={line.id} data-q-row="item">
             <td className="sr">{line.sr}</td>
-            <td>{line.partNumber}</td>
+            <td className="part">{line.partNumber}</td>
             <td className="desc">{line.description}</td>
             <td>{line.make}</td>
             <td className="center">{line.hsn}</td>
-            <td className="center">{cell(line.gst)}</td>
             <td className="center">{cell(line.quantity)}</td>
             <td className="money">{formatINR(line.unitPrice)}</td>
-            <td className="money">{formatINR(line.taxableValue)}</td>
+            <td className="center">
+              {line.discount === null || line.discount === undefined ? "" : `${line.discount}%`}
+            </td>
+            <td className="money">{formatINR(line.discountedPrice)}</td>
             <td className="money">{formatINR(line.totalAmount)}</td>
           </tr>
         ))}
         {probeEmpty ? (
           <tr className="q-table__probe" data-q-row="probe">
             <td className="sr">&nbsp;</td>
-            <td>&nbsp;</td>
+            <td className="part">&nbsp;</td>
             <td className="desc">&nbsp;</td>
             <td>&nbsp;</td>
             <td className="center">&nbsp;</td>
             <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
             <td className="money">&nbsp;</td>
+            <td className="center">&nbsp;</td>
             <td className="money">&nbsp;</td>
             <td className="money">&nbsp;</td>
           </tr>

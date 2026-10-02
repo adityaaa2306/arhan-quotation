@@ -32,10 +32,10 @@ export function ModernProductTable({ lines, probeEmpty = false }: ProductTablePr
         <col className="col-desc" />
         <col className="col-make" />
         <col className="col-hsn" />
-        <col className="col-gst" />
         <col className="col-qty" />
         <col className="col-price" />
-        <col className="col-taxable" />
+        <col className="col-discount" />
+        <col className="col-discounted" />
         <col className="col-total" />
       </colgroup>
       <thead>
@@ -45,10 +45,10 @@ export function ModernProductTable({ lines, probeEmpty = false }: ProductTablePr
           <th>Model / Description</th>
           <th>Make</th>
           <th>HSN / SAC</th>
-          <th>GST %</th>
           <th>Qty</th>
-          <th>Unit Price</th>
-          <th>Taxable Value</th>
+          <th>List Price</th>
+          <th>Discount</th>
+          <th>Discounted Price (INR)</th>
           <th>Total Amount</th>
         </tr>
       </thead>
@@ -59,18 +59,18 @@ export function ModernProductTable({ lines, probeEmpty = false }: ProductTablePr
           return (
             <tr key={line.id} data-q-row="item">
               <td className="center">{line.sr}</td>
-              <td className="center">{cell(line.partNumber, dash)}</td>
+              <td className="center part">{cell(line.partNumber, dash)}</td>
               <td className="desc">
                 <Description text={line.description} />
               </td>
               <td className="center">{cell(line.make, dash)}</td>
               <td className="center">{cell(line.hsn, dash)}</td>
-              <td className="center">
-                {line.gst === null || line.gst === undefined ? dash : `${line.gst}%`}
-              </td>
               <td className="center">{cell(line.quantity, dash)}</td>
               <td className="money">{formatINRCurrency(line.unitPrice)}</td>
-              <td className="money">{formatINRCurrency(line.taxableValue)}</td>
+              <td className="center">
+                {line.discount === null || line.discount === undefined ? dash : `${line.discount}%`}
+              </td>
+              <td className="money">{formatINRCurrency(line.discountedPrice)}</td>
               <td className="money">{formatINRCurrency(line.totalAmount)}</td>
             </tr>
           );
@@ -78,13 +78,13 @@ export function ModernProductTable({ lines, probeEmpty = false }: ProductTablePr
         {probeEmpty ? (
           <tr className="q-table__probe" data-q-row="probe">
             <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
+            <td className="center part">&nbsp;</td>
             <td className="desc">&nbsp;</td>
             <td className="center">&nbsp;</td>
             <td className="center">&nbsp;</td>
             <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
             <td className="money">&nbsp;</td>
+            <td className="center">&nbsp;</td>
             <td className="money">&nbsp;</td>
             <td className="money">&nbsp;</td>
           </tr>

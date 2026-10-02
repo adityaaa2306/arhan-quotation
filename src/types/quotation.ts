@@ -7,6 +7,7 @@ export type QuotationItem = {
   gst: number | null;
   quantity: number | null;
   unitPrice: number | null;
+  discount: number | null;
 };
 
 export type Customer = {
@@ -47,6 +48,7 @@ export type QuotationData = {
 
 export type ComputedLine = QuotationItem & {
   sr: number;
+  discountedPrice: number | null;
   taxableValue: number | null;
   totalAmount: number | null;
 };

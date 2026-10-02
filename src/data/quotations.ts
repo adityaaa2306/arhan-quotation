@@ -45,6 +45,7 @@ export const emptyItem = (): QuotationItem => ({
   gst: null,
   quantity: null,
   unitPrice: null,
+  discount: null,
 });
 
 export const blankQuotation = (): QuotationData => ({
@@ -65,6 +66,7 @@ function spare(
   description: string,
   quantity: number,
   unitPrice: number,
+  discount = 0,
 ): QuotationItem {
   return {
     id: crypto.randomUUID(),
@@ -75,6 +77,7 @@ function spare(
     gst: 18,
     quantity,
     unitPrice,
+    discount,
   };
 }
 
@@ -97,16 +100,16 @@ export const sampleQuotation = (): QuotationData => ({
     subject: "Quotation for Uryu Make Pulse Tool Spares",
   },
   items: [
-    spare("U-ANV-210", "Pulse Tool Spare — Anvil Assembly", 4, 1850),
-    spare("U-HAM-118", "Pulse Tool Spare — Hammer Cage", 6, 2420),
-    spare("U-BLD-055", "Pulse Tool Spare — Blade Set", 8, 960),
-    spare("U-ROT-331", "Pulse Tool Spare — Rotor Assembly", 3, 4750),
-    spare("U-PIN-014", "Pulse Tool Spare — Drive Pin", 20, 185),
-    spare("U-SEAL-09", "Pulse Tool Spare — Oil Seal Kit", 12, 340),
-    spare("U-BRG-620", "Pulse Tool Spare — Bearing 6201", 10, 520),
-    spare("U-GEAR-44", "Pulse Tool Spare — Planetary Gear", 5, 1680),
-    spare("U-HOUS-77", "Pulse Tool Spare — Front Housing", 2, 6120),
-    spare("U-TRIG-03", "Pulse Tool Spare — Trigger Valve", 6, 1290),
+    spare("MBH20030", "Pulse Tool Spare — Anvil Assembly", 4, 1850, 5),
+    spare("U-HAM-118", "Pulse Tool Spare — Hammer Cage", 6, 2420, 8),
+    spare("U-BLD-055", "Pulse Tool Spare — Blade Set", 8, 960, 0),
+    spare("U-ROT-331", "Pulse Tool Spare — Rotor Assembly", 3, 4750, 10),
+    spare("U-PIN-014", "Pulse Tool Spare — Drive Pin", 20, 185, 5),
+    spare("U-SEAL-09", "Pulse Tool Spare — Oil Seal Kit", 12, 340, 0),
+    spare("U-BRG-620", "Pulse Tool Spare — Bearing 6201", 10, 520, 5),
+    spare("U-GEAR-44", "Pulse Tool Spare — Planetary Gear", 5, 1680, 7),
+    spare("U-HOUS-77", "Pulse Tool Spare — Front Housing", 2, 6120, 12),
+    spare("U-TRIG-03", "Pulse Tool Spare — Trigger Valve", 6, 1290, 5),
   ],
   terms: {
     deliverySchedule: "4–6 weeks from PO",

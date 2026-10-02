@@ -8,8 +8,14 @@ export function computeLine(
 ): ComputedLine {
   const hasQty = item.quantity !== null && item.quantity !== undefined;
   const hasPrice = item.unitPrice !== null && item.unitPrice !== undefined;
+  const listPrice = hasPrice ? Number(item.unitPrice) : null;
+  const discount = item.discount ?? 0;
+  const discountedPrice =
+    listPrice === null ? null : listPrice * (1 - Number(discount) / 100);
   const taxableValue =
-    hasQty && hasPrice ? Number(item.quantity) * Number(item.unitPrice) : null;
+    hasQty && discountedPrice !== null
+      ? Number(item.quantity) * discountedPrice
+      : null;
   const gst = item.gst ?? 0;
   const totalAmount =
     taxableValue === null ? null : taxableValue + (taxableValue * gst) / 100;
@@ -17,6 +23,7 @@ export function computeLine(
   return {
     ...item,
     sr,
+    discountedPrice,
     taxableValue,
     totalAmount,
   };
@@ -63,7 +70,9 @@ export function paddedLines(lines: ComputedLine[], minRows = MIN_BODY_ROWS): Com
     gst: null,
     quantity: null,
     unitPrice: null,
+    discount: null,
     sr: lines.length + i + 1,
+    discountedPrice: null,
     taxableValue: null,
     totalAmount: null,
   }));
