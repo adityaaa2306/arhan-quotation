@@ -140,6 +140,18 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
           />
         </label>
         <label>
+          Prepared by email
+          <input
+            value={data.preparedBy.email}
+            onChange={(e) =>
+              onChange({
+                ...data,
+                preparedBy: { ...data.preparedBy, email: e.target.value },
+              })
+            }
+          />
+        </label>
+        <label>
           Prepared by phone
           <input
             value={data.preparedBy.phone}

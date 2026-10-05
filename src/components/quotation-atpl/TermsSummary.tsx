@@ -151,6 +151,10 @@ export function AtplTermsSummary({ terms }: Props) {
           </tbody>
         </table>
       </section>
+      <aside className="atpl-sign">
+        <span className="atpl-sign__line" />
+        <p>Authorized Signatory</p>
+      </aside>
     </div>
   );
 }
@@ -217,10 +221,6 @@ export function AtplCommercialSummary({
           </div>
         </div>
       </section>
-      <aside className="atpl-sign">
-        <span className="atpl-sign__line" />
-        <p>Authorized Signatory</p>
-      </aside>
     </div>
   );
 }

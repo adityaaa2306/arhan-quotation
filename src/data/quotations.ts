@@ -27,6 +27,7 @@ const emptyTerms = (): CommercialTerms => ({
 const emptyPreparedBy = (): PreparedBy => ({
   name: "",
   phone: "",
+  email: "",
 });
 
 export function formatPreparedBy(person: PreparedBy): string {
@@ -89,6 +90,7 @@ export const sampleQuotation = (): QuotationData => ({
   preparedBy: {
     name: "Mahesh",
     phone: "+91 86699 81270",
+    email: "mahesh@arhan.co.in",
   },
   customer: {
     companyName: "Hero MotoCorp Ltd.",
@@ -132,6 +134,7 @@ export const sampleLongQuotation = (): QuotationData => ({
   preparedBy: {
     name: "Mahesh",
     phone: "+91 86699 81270",
+    email: "mahesh@arhan.co.in",
   },
   customer: {
     companyName: "Hero MotoCorp Ltd.",

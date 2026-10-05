@@ -16,7 +16,12 @@ function Panel({
   fillRest = false,
 }: {
   title: string;
-  rows: { label: string; value: string; wrap?: boolean; sign?: boolean }[];
+  rows: {
+    label: string;
+    value: string;
+    wrap?: boolean;
+    prepared?: { name: string; email: string };
+  }[];
   tableClassName?: string;
   fillRest?: boolean;
 }) {
@@ -34,20 +39,29 @@ function Panel({
             <tr
               key={row.label}
               className={
-                row.sign
+                row.prepared
                   ? "atpl-panel__prepared"
                   : row.wrap
                     ? "atpl-panel__wrap"
                     : undefined
               }
             >
-              <th scope="row">{row.label}</th>
+              <th scope="row">
+                {row.prepared ? (
+                  <div className="atpl-prepared">
+                    <div className="atpl-prepared__label">{row.label}</div>
+                    <div className="atpl-prepared__sign" aria-hidden="true" />
+                  </div>
+                ) : (
+                  row.label
+                )}
+              </th>
               <td className="atpl-panel__colon">:</td>
               <td className="atpl-panel__value">
-                {row.sign ? (
-                  <div className="atpl-prepared">
-                    <div className="atpl-prepared__who">{row.value || "\u00a0"}</div>
-                    <div className="atpl-prepared__sign" aria-hidden="true" />
+                {row.prepared ? (
+                  <div className="atpl-prepared__who">
+                    <div>{row.prepared.name || "\u00a0"}</div>
+                    <div>{row.prepared.email}</div>
                   </div>
                 ) : (
                   row.value
@@ -98,7 +112,14 @@ export function AtplCustomerMeta({
           { label: "Revision", value: revision },
           { label: "Date", value: date },
           { label: "Reference", value: reference, wrap: true },
-          { label: "Prepared by", value: preparedBy.name.trim(), sign: true },
+          {
+            label: "Prepared by",
+            value: "",
+            prepared: {
+              name: preparedBy.name.trim(),
+              email: preparedBy.email.trim(),
+            },
+          },
         ]}
       />
     </div>

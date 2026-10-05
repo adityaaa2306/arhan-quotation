@@ -31,6 +31,7 @@ export type CommercialTerms = {
 export type PreparedBy = {
   name: string;
   phone: string;
+  email: string;
 };
 
 export type QuotationData = {

@@ -360,12 +360,9 @@
   height: auto;
 }
 
-.atpl-prepared__who {
-  min-height: 3.4mm;
+.atpl-prepared__label {
   line-height: 1.2;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .atpl-prepared__sign {
@@ -377,6 +374,14 @@
   border: 0.18mm solid #c8c8c8;
   background: #fff;
   box-sizing: border-box;
+}
+
+.atpl-prepared__who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4mm;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .atpl-panel--details tr.atpl-panel__filler {
@@ -556,37 +561,42 @@
 }
 
 .atpl-summary-sign {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  gap: 2.6mm;
   width: 100%;
   margin: 0 0 2mm;
 }
 
 .atpl-summary-sign > .atpl-block {
-  flex: 3 1 0;
-  width: auto;
+  width: 100%;
   min-width: 0;
-  height: auto;
-  align-self: stretch;
 }
 
 .atpl-summary-sign .atpl-label--cut {
   min-width: 52mm;
 }
 
-.atpl-summary-sign .atpl-sign {
-  flex: 1 1 0;
-  width: auto;
+.atpl-lower {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 2.6mm;
+  width: 100%;
+  margin: 0 0 1.8mm;
+}
+
+.atpl-lower > .atpl-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  align-self: stretch;
+}
+
+.atpl-lower .atpl-sign {
+  flex: 0 0 52mm;
+  width: 52mm;
   min-width: 0;
   height: auto;
   align-self: stretch;
   box-sizing: border-box;
-}
-
-.atpl-lower {
-  margin: 0 0 1.8mm;
 }
 
 .atpl-summary-table {
