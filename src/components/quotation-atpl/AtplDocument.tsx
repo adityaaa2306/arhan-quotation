@@ -23,6 +23,7 @@ const ATPL_MIN_ROWS = 10;
 type AtplDocumentProps = {
   data: QuotationData;
   compareOverlay?: boolean;
+  logoSrc?: string;
 };
 
 function outerHeight(element: Element | null | undefined) {
@@ -137,6 +138,7 @@ function ProductPage({
   gtcStart = 0,
   gtcEnd = 0,
   showGtcHeading = false,
+  logoSrc,
 }: {
   data: QuotationData;
   lines: ComputedLine[];
@@ -150,6 +152,7 @@ function ProductPage({
   gtcStart?: number;
   gtcEnd?: number;
   showGtcHeading?: boolean;
+  logoSrc?: string;
 }) {
   const showCustomer = role === "short" || role === "start";
   const showClose = role === "short" || role === "close";
@@ -168,7 +171,7 @@ function ProductPage({
         />
       ) : null}
 
-      <AtplHeader />
+      <AtplHeader logoSrc={logoSrc} />
 
       <div className="atpl-body">
         {showCustomer ? (
@@ -223,18 +226,20 @@ function PaginationMeasure({
   totals,
   hasValues,
   gstLabel,
+  logoSrc,
 }: {
   data: QuotationData;
   lines: ComputedLine[];
   totals: QuotationTotals;
   hasValues: boolean;
   gstLabel: string;
+  logoSrc?: string;
 }) {
   return (
     <div className="q-measure" aria-hidden="true">
       <section className="a4-page atpl-page" data-measure="page">
         <div className="atpl-measure-slot" data-measure="header">
-          <AtplHeader />
+          <AtplHeader logoSrc={logoSrc} />
         </div>
         <div className="atpl-body">
           <div className="atpl-measure-slot" data-measure="title">
@@ -282,6 +287,7 @@ function PaginationMeasure({
 export function AtplDocument({
   data,
   compareOverlay = false,
+  logoSrc,
 }: AtplDocumentProps) {
   const computed = computeLines(data);
   const totals = computeTotals(computed);
@@ -336,6 +342,7 @@ export function AtplDocument({
           totals={totals}
           hasValues={hasValues}
           gstLabel={gstLabel}
+          logoSrc={logoSrc}
         />
       </div>
 
@@ -354,6 +361,7 @@ export function AtplDocument({
           gtcStart={pagePlan.gtcStart ?? 0}
           gtcEnd={pagePlan.gtcEnd ?? 0}
           showGtcHeading={pagePlan.showGtcHeading ?? false}
+          logoSrc={logoSrc}
         />
       ))}
     </div>

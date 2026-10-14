@@ -14,6 +14,7 @@ export const COMPANY = {
   email: "mahesh@arhan.co.in",
   websites: ["www.arhantechnologies.com", "www.arhan.co.in"],
   logoSrc: "/arhan-logo.png",
+  japanLogoSrc: "/arhan-japan-logo.png",
 } as const;
 
 export const GENERAL_TERMS: { title: string; body: string }[] = [

@@ -86,10 +86,6 @@ body {
   margin: 18px 0 8px;
 }
 
-.builder-pane__actions .btn:nth-child(3) {
-  grid-column: 1 / -1;
-}
-
 .grey-slider {
   margin: 4px 0 18px;
   padding: 12px;

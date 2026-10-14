@@ -1,6 +1,6 @@
 import { COMPANY } from "../../data/company";
 
-export function AtplHeader() {
+export function AtplHeader({ logoSrc = COMPANY.logoSrc }: { logoSrc?: string }) {
   return (
     <header className="atpl-header">
       <div className="atpl-banner">
@@ -8,7 +8,7 @@ export function AtplHeader() {
         <span className="atpl-banner__rule" />
         <div className="atpl-banner__brand">
           <div className="atpl-banner__logo">
-            <img src={COMPANY.logoSrc} alt="" />
+            <img src={logoSrc} alt="" />
           </div>
         </div>
         <div className="atpl-banner__copy">

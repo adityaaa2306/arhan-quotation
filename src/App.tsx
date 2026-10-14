@@ -5,6 +5,7 @@ import { PreviewPane } from "./components/builder/PreviewPane";
 import { QuotationForm } from "./components/builder/QuotationForm";
 import { QuotationDocument } from "./components/quotation/QuotationDocument";
 import { ModernDocument } from "./components/quotation-modern/ModernDocument";
+import { COMPANY } from "./data/company";
 import { applyQuotationGrey, loadSavedGrey, saveGrey } from "./data/greys";
 import { blankQuotation, sampleLongQuotation, sampleQuotation } from "./data/quotations";
 import type { QuotationData } from "./types/quotation";
@@ -27,12 +28,16 @@ export default function App() {
         ? "short"
         : "blank",
   );
-  const [template, setTemplate] = useState<"classic" | "modern" | "atpl">(
+  const [template, setTemplate] = useState<
+    "classic" | "modern" | "atpl" | "atpl-japan"
+  >(
     params.get("template") === "classic"
       ? "classic"
       : params.get("template") === "atpl"
         ? "atpl"
-        : "modern",
+        : params.get("template") === "atpl-japan"
+          ? "atpl-japan"
+          : "modern",
   );
   const [mobilePreview, setMobilePreview] = useState(false);
   const [grey, setGrey] = useState(() => {
@@ -64,8 +69,12 @@ export default function App() {
   if (sheetOnly) {
     return (
       <div className="sheet-only">
-        {template === "atpl" ? (
-          <AtplDocument data={data} compareOverlay={params.has("compare")} />
+        {template === "atpl" || template === "atpl-japan" ? (
+          <AtplDocument
+            data={data}
+            compareOverlay={params.has("compare")}
+            logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
+          />
         ) : template === "modern" ? (
           <ModernDocument data={data} compareOverlay={params.has("compare")} />
         ) : (
@@ -119,6 +128,13 @@ export default function App() {
             onClick={() => setTemplate("atpl")}
           >
             ATPL template
+          </button>
+          <button
+            type="button"
+            className={`btn${template === "atpl-japan" ? " btn--primary" : ""}`}
+            onClick={() => setTemplate("atpl-japan")}
+          >
+            ATPL Japan
           </button>
           <button
             type="button"
@@ -178,11 +194,12 @@ export default function App() {
           </div>
         </div>
         <PreviewPane syncKey={`${mobilePreview}-${template}-${sampleKind}`}>
-          {template === "atpl" ? (
+          {template === "atpl" || template === "atpl-japan" ? (
             <AtplDocument
-              key={`atpl-${sampleKind}`}
+              key={`${template}-${sampleKind}`}
               data={data}
               compareOverlay={params.has("compare")}
+              logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
             />
           ) : template === "modern" ? (
             <ModernDocument
