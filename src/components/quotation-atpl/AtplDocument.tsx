@@ -594,7 +594,6 @@ function SummaryBody({
   currency,
   gstLabel,
   japan = false,
-  fill = 0,
 }: {
   plan: Extract<QuotePagePlan, { kind: "summary" }>;
   data: QuotationData;
