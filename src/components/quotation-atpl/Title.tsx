@@ -1,8 +1,4 @@
-type Props = {
-  isoCode: string;
-};
-
-export function AtplTitle({ isoCode }: Props) {
+export function AtplTitle({ isoCode }: { isoCode?: string }) {
   return (
     <section className="atpl-title">
       <div className="atpl-title__row">
@@ -12,7 +8,7 @@ export function AtplTitle({ isoCode }: Props) {
         <span className="atpl-title__dot" />
         <span className="atpl-title__line" />
       </div>
-      <p>{isoCode}</p>
+      {isoCode ? <p>{isoCode}</p> : null}
     </section>
   );
 }

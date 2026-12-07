@@ -98,6 +98,21 @@ export function formatINRCurrency(
   return value < 0 ? `- ₹ ${absolute}` : `₹ ${absolute}`;
 }
 
+export type QuotationCurrency = "INR" | "JPY";
+
+export function formatMoney(
+  value: number | null | undefined,
+  currency: QuotationCurrency = "INR",
+): string {
+  if (!isFiniteNumber(value)) return "";
+  if (currency === "INR") return formatINRCurrency(value);
+  const absolute = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(value));
+  return value < 0 ? `- ¥ ${absolute}` : `¥ ${absolute}`;
+}
+
 export function amountInIndianWords(
   amount: number,
   options?: { rupeesPosition?: "before" | "after" },
@@ -116,4 +131,44 @@ export function amountInIndianWords(
   }
 
   return `Rupees ${rupeeWords}${paiseWords} Only`;
+}
+
+function integerToInternationalWords(value: number): string {
+  if (value <= 0) return "";
+
+  const parts: string[] = [];
+  let remaining = value;
+
+  const billion = Math.floor(remaining / 1_000_000_000);
+  remaining %= 1_000_000_000;
+  if (billion) parts.push(`${threeDigits(billion)} Billion`);
+
+  const million = Math.floor(remaining / 1_000_000);
+  remaining %= 1_000_000;
+  if (million) parts.push(`${threeDigits(million)} Million`);
+
+  const thousand = Math.floor(remaining / 1000);
+  remaining %= 1000;
+  if (thousand) parts.push(`${threeDigits(thousand)} Thousand`);
+
+  if (remaining) parts.push(threeDigits(remaining));
+
+  return parts.join(" ");
+}
+
+export function amountInWords(
+  amount: number,
+  currency: QuotationCurrency = "INR",
+): string {
+  if (currency === "INR") {
+    return amountInIndianWords(amount, { rupeesPosition: "after" });
+  }
+  if (!isFiniteNumber(amount) || amount < 0) return "";
+
+  const rounded = Math.round(amount * 100) / 100;
+  const yen = Math.floor(rounded);
+  const sen = Math.round((rounded - yen) * 100);
+  const yenWords = integerToInternationalWords(yen) || "Zero";
+  const senWords = sen ? ` and ${twoDigits(sen)} Sen` : "";
+  return `${yenWords} Yen${senWords} Only`;
 }

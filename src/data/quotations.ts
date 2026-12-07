@@ -1,4 +1,5 @@
 import type {
+  Annexure,
   CommercialTerms,
   Customer,
   PreparedBy,
@@ -16,10 +17,13 @@ const emptyCustomer = (): Customer => ({
 });
 
 const emptyTerms = (): CommercialTerms => ({
+  priceBasis: "",
+  tax: "",
   deliverySchedule: "",
   freightInsurance: "",
   paymentTerms: "",
   packingForwarding: "",
+  warranty: "",
   validity: "",
   scopeOfSupply: "",
 });
@@ -49,6 +53,38 @@ export const emptyItem = (): QuotationItem => ({
   discount: null,
 });
 
+export function annexureCode(index: number): string {
+  let n = index;
+  let code = "";
+  do {
+    code = String.fromCharCode(65 + (n % 26)) + code;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return code;
+}
+
+export function nextAnnexureCode(existing: string[]): string {
+  const used = new Set(existing.map((code) => code.trim().toUpperCase()));
+  for (let index = 0; index < 200; index += 1) {
+    const code = annexureCode(index);
+    if (!used.has(code)) return code;
+  }
+  return `A${existing.length + 1}`;
+}
+
+export function emptyAnnexure(code: string): Annexure {
+  return {
+    id: crypto.randomUUID(),
+    code,
+    description: "",
+    items: [],
+  };
+}
+
+function annexure(code: string, description: string, items: QuotationItem[]): Annexure {
+  return { id: crypto.randomUUID(), code, description, items };
+}
+
 export const blankQuotation = (): QuotationData => ({
   quotationNumber: "",
   revision: "",
@@ -56,7 +92,10 @@ export const blankQuotation = (): QuotationData => ({
   reference: "",
   preparedBy: emptyPreparedBy(),
   customer: emptyCustomer(),
-  items: [],
+  annexures: [emptyAnnexure("A")],
+  freightAmount: null,
+  packingAmount: null,
+  chargeGstRate: null,
   terms: emptyTerms(),
   remarks: "",
   isoCode: "ISO: F-PUR-03",
@@ -101,23 +140,33 @@ export const sampleQuotation = (): QuotationData => ({
     email: "dinesh.jambani@heromotocorp.com",
     subject: "Quotation for Uryu Make Pulse Tool Spares",
   },
-  items: [
-    spare("MBH20030", "Pulse Tool Spare — Anvil Assembly", 4, 1850, 5),
-    spare("U-HAM-118", "Pulse Tool Spare — Hammer Cage", 6, 2420, 8),
-    spare("U-BLD-055", "Pulse Tool Spare — Blade Set", 8, 960, 0),
-    spare("U-ROT-331", "Pulse Tool Spare — Rotor Assembly", 3, 4750, 10),
-    spare("U-PIN-014", "Pulse Tool Spare — Drive Pin", 20, 185, 5),
-    spare("U-SEAL-09", "Pulse Tool Spare — Oil Seal Kit", 12, 340, 0),
-    spare("U-BRG-620", "Pulse Tool Spare — Bearing 6201", 10, 520, 5),
-    spare("U-GEAR-44", "Pulse Tool Spare — Planetary Gear", 5, 1680, 7),
-    spare("U-HOUS-77", "Pulse Tool Spare — Front Housing", 2, 6120, 12),
-    spare("U-TRIG-03", "Pulse Tool Spare — Trigger Valve", 6, 1290, 5),
+  annexures: [
+    annexure("A", "Pulse tool spares", [
+      spare("MBH20030", "Pulse Tool Spare — Anvil Assembly", 4, 1850, 5),
+      spare("U-HAM-118", "Pulse Tool Spare — Hammer Cage", 6, 2420, 8),
+      spare("U-BLD-055", "Pulse Tool Spare — Blade Set", 8, 960, 0),
+      spare("U-ROT-331", "Pulse Tool Spare — Rotor Assembly", 3, 4750, 10),
+    ]),
+    annexure("B", "Wear parts and service kits", [
+      spare("U-PIN-014", "Pulse Tool Spare — Drive Pin", 20, 185, 5),
+      spare("U-SEAL-09", "Pulse Tool Spare — Oil Seal Kit", 12, 340, 0),
+      spare("U-BRG-620", "Pulse Tool Spare — Bearing 6201", 10, 520, 5),
+      spare("U-GEAR-44", "Pulse Tool Spare — Planetary Gear", 5, 1680, 7),
+      spare("U-HOUS-77", "Pulse Tool Spare — Front Housing", 2, 6120, 12),
+      spare("U-TRIG-03", "Pulse Tool Spare — Trigger Valve", 6, 1290, 5),
+    ]),
   ],
+  freightAmount: 2500,
+  packingAmount: 750,
+  chargeGstRate: 18,
   terms: {
+    priceBasis: "Ex-Works Pune",
+    tax: "GST extra as applicable",
     deliverySchedule: "4–6 weeks from PO",
-    freightInsurance: "Extra at actuals",
+    freightInsurance: "2%",
     paymentTerms: "100% against Proforma Invoice",
     packingForwarding: "Extra at actuals",
+    warranty: "12 months from the date of invoice",
     validity: "30 days from quotation date",
     scopeOfSupply:
       "Supply only; installation and commissioning are not in scope.",
@@ -145,7 +194,33 @@ export const sampleLongQuotation = (): QuotationData => ({
     email: "dinesh.jambani@heromotocorp.com",
     subject: "Quotation for Uryu Make Pulse Tool Spares & Accessories",
   },
-  items: [
+  annexures: [
+    annexure("A", "Pulse tool spares and service parts", longSpares().slice(0, 18)),
+    annexure("B", "Sockets, extensions and air-line accessories", longSpares().slice(18, 32)),
+    annexure("C", "Regulators, seals and remaining service items", longSpares().slice(32)),
+  ],
+  freightAmount: 4800,
+  packingAmount: 1200,
+  chargeGstRate: 18,
+  terms: {
+    priceBasis: "Ex-Works Pune",
+    tax: "GST extra as applicable",
+    deliverySchedule: "8–10 weeks from PO",
+    freightInsurance: "2%",
+    paymentTerms: "100% against Proforma Invoice",
+    packingForwarding: "Extra at actuals",
+    warranty: "12 months from the date of invoice",
+    validity: "30 days from quotation date",
+    scopeOfSupply:
+      "Supply only; installation and commissioning are not in scope.",
+  },
+  remarks:
+    "Prices are ex-works Pune. Spares are imported against confirmed PO.",
+  isoCode: "ISO: F-PUR-03",
+});
+
+function longSpares(): QuotationItem[] {
+  return [
     spare("U-ANV-210", "Pulse Tool Spare — Anvil Assembly", 4, 1850),
     spare("U-HAM-118", "Pulse Tool Spare — Hammer Cage", 6, 2420),
     spare("U-BLD-055", "Pulse Tool Spare — Blade Set", 8, 960),
@@ -194,22 +269,12 @@ export const sampleLongQuotation = (): QuotationData => ({
     spare("U-SOCK-27", "Impact Socket 27mm, 1/2\" drive", 12, 265),
     spare("U-HOSE-5M", "Air Hose 5m with Couplers", 6, 1480),
     spare("U-CPL-038", "Nitto Style Coupler 3/8\"", 12, 210),
-  ],
-  terms: {
-    deliverySchedule: "8–10 weeks from PO",
-    freightInsurance: "Extra at actuals",
-    paymentTerms: "100% against Proforma Invoice",
-    packingForwarding: "Extra at actuals",
-    validity: "30 days from quotation date",
-    scopeOfSupply:
-      "Supply only; installation and commissioning are not in scope.",
-  },
-  remarks:
-    "Prices are ex-works Pune. Spares are imported against confirmed PO.",
-  isoCode: "ISO: F-PUR-03",
-});
+  ];
+}
 
 export const TERM_OPTIONS = {
+  priceBasis: ["Ex-Works Pune", "Ex-Works Nagoya", "FOR destination"],
+  tax: ["GST extra as applicable", "GST included", "Taxes extra"],
   deliverySchedule: [
     "Ex-stock, subject to prior sale",
     "2–3 weeks from PO",
@@ -218,6 +283,7 @@ export const TERM_OPTIONS = {
     "As per mutually agreed schedule",
   ],
   freightInsurance: [
+    "2%",
     "Extra at actuals",
     "Inclusive",
     "To pay at destination",
@@ -233,6 +299,12 @@ export const TERM_OPTIONS = {
     "Extra at actuals",
     "Inclusive",
     "As applicable",
+  ],
+  warranty: [
+    "12 months from the date of invoice",
+    "12 months from the date of commissioning",
+    "As per manufacturer's standard warranty",
+    "Not applicable",
   ],
   validity: [
     "15 days from quotation date",

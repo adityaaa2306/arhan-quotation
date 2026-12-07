@@ -47,6 +47,20 @@ export function TermsSummary({
           </span>
         </div>
         <div className="qm-summary__row">
+          <span className="qm-summary__label">Freight &amp; Insurance</span>
+          <span>:</span>
+          <span className="qm-summary__value">
+            {hasValues ? formatINRCurrency(totals.freightAmount) : ""}
+          </span>
+        </div>
+        <div className="qm-summary__row">
+          <span className="qm-summary__label">Packing &amp; Forwarding</span>
+          <span>:</span>
+          <span className="qm-summary__value">
+            {hasValues ? formatINRCurrency(totals.packingAmount) : ""}
+          </span>
+        </div>
+        <div className="qm-summary__row">
           <span className="qm-summary__label">{gstLabel}</span>
           <span>:</span>
           <span className="qm-summary__value">

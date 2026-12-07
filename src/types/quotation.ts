@@ -20,10 +20,13 @@ export type Customer = {
 };
 
 export type CommercialTerms = {
+  priceBasis: string;
+  tax: string;
   deliverySchedule: string;
   freightInsurance: string;
   paymentTerms: string;
   packingForwarding: string;
+  warranty: string;
   validity: string;
   scopeOfSupply: string;
 };
@@ -34,6 +37,13 @@ export type PreparedBy = {
   email: string;
 };
 
+export type Annexure = {
+  id: string;
+  code: string;
+  description: string;
+  items: QuotationItem[];
+};
+
 export type QuotationData = {
   quotationNumber: string;
   revision: string;
@@ -41,7 +51,10 @@ export type QuotationData = {
   reference: string;
   preparedBy: PreparedBy;
   customer: Customer;
-  items: QuotationItem[];
+  annexures: Annexure[];
+  freightAmount: number | null;
+  packingAmount: number | null;
+  chargeGstRate: number | null;
   terms: CommercialTerms;
   remarks: string;
   isoCode: string;
@@ -56,6 +69,8 @@ export type ComputedLine = QuotationItem & {
 
 export type QuotationTotals = {
   subTotal: number;
+  freightAmount: number;
+  packingAmount: number;
   gstAmount: number;
   roundOff: number;
   grandTotal: number;

@@ -8,7 +8,7 @@ import {
   type PaginationMetrics,
   type ProductPagePlan,
 } from "../../utils/pagination";
-import { computeLines, computeTotals, gstRateLabel } from "../../utils/totals";
+import { computeLines, computeTotals, hasPricedLines, quotationGstLabel } from "../../utils/totals";
 import { CustomerMeta } from "./CustomerMeta";
 import { ModernFooter } from "./Footer";
 import { ModernGeneralTerms, ModernGeneralTermsMeasure } from "./GeneralTerms";
@@ -303,11 +303,10 @@ export function ModernDocument({
   compareOverlay = false,
 }: ModernDocumentProps) {
   const computed = computeLines(data);
-  const totals = computeTotals(computed);
-  const hasValues = data.items.some(
-    (item) => item.quantity !== null && item.unitPrice !== null,
-  );
-  const gstLabel = gstRateLabel(computed);
+  const totals = computeTotals(data);
+  const hasValues =
+    hasPricedLines(data) || data.freightAmount !== null || data.packingAmount !== null;
+  const gstLabel = quotationGstLabel(data, computed);
   const measureRef = useRef<HTMLDivElement>(null);
   const [plan, setPlan] = useState<ProductPagePlan[]>([
     { role: "short", start: 0, end: computed.length, padTo: 9 },

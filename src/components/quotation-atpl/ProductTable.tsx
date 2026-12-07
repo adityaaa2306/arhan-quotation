@@ -1,10 +1,16 @@
 import type { ComputedLine } from "../../types/quotation";
-import { formatINRCurrency } from "../../utils/money";
+import { formatMoney, type QuotationCurrency } from "../../utils/money";
 import { FitAmount } from "./FitAmount";
 
 type Props = {
   lines: ComputedLine[];
   probeEmpty?: boolean;
+  currency?: QuotationCurrency;
+  heading?: { code: string; description: string } | null;
+  subtotal?: { code: string; text: string } | null;
+  measureIndex?: number;
+  amount?: "taxable" | "gross";
+  measure?: boolean;
 };
 
 function cell(value: string | number | null | undefined, fallback = "") {
@@ -18,9 +24,22 @@ function discountLabel(discount: number | null | undefined, blank: boolean) {
   return `${discount}%`;
 }
 
-export function AtplProductTable({ lines, probeEmpty = false }: Props) {
+export function AtplProductTable({
+  lines,
+  probeEmpty = false,
+  currency = "INR",
+  heading = null,
+  subtotal = null,
+  measureIndex,
+  amount = "taxable",
+  measure = false,
+}: Props) {
+  const trail = 9;
   return (
-    <table className="atpl-table">
+    <table
+      className="atpl-table"
+      data-measure={measure ? "parts-table" : undefined}
+    >
       <colgroup>
         <col className="col-sr" />
         <col className="col-part" />
@@ -43,24 +62,35 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
           <th>Qty</th>
           <th>List Price</th>
           <th>Discount</th>
-          <th>Discounted<br />Price (INR)</th>
+          <th>Discounted<br />Price ({currency})</th>
           <th>Total Amount</th>
         </tr>
       </thead>
       <tbody>
+        {heading ? (
+          <tr
+            className="atpl-annex-head"
+            data-annex-head={measureIndex}
+          >
+            <td className="atpl-annex-code">{heading.code}</td>
+            <td className="atpl-annex-desc" colSpan={trail}>
+              {heading.description}
+            </td>
+          </tr>
+        ) : null}
         {lines.map((line) => {
           const blank = !line.partNumber && !line.description && !line.make;
           const dash = blank ? "" : "—";
           return (
-            <tr key={line.id} data-q-row="item">
+            <tr key={line.id} data-q-row="item" data-annex-line={measureIndex}>
               <td className="center">{line.sr}</td>
               <td className="center part">
                 {line.partNumber ? (
                   <FitAmount
                     className="atpl-table__part"
                     text={line.partNumber}
-                    preferredPt={8}
-                    minPt={5.5}
+                    preferredPt={7}
+                    minPt={4.5}
                   />
                 ) : (
                   dash
@@ -73,31 +103,37 @@ export function AtplProductTable({ lines, probeEmpty = false }: Props) {
               <td className="money">
                 <FitAmount
                   className="atpl-table__amount"
-                  text={formatINRCurrency(line.unitPrice)}
-                  preferredPt={8.4}
-                  minPt={6}
+                  text={formatMoney(line.unitPrice, currency)}
+                  preferredPt={7.4}
+                  minPt={5}
                 />
               </td>
               <td className="center">{discountLabel(line.discount, blank)}</td>
               <td className="money">
                 <FitAmount
                   className="atpl-table__amount"
-                  text={formatINRCurrency(line.discountedPrice)}
-                  preferredPt={8.4}
-                  minPt={6}
+                  text={formatMoney(line.discountedPrice, currency)}
+                  preferredPt={7.4}
+                  minPt={5}
                 />
               </td>
               <td className="money">
                 <FitAmount
                   className="atpl-table__amount"
-                  text={formatINRCurrency(line.totalAmount)}
-                  preferredPt={8.4}
-                  minPt={6}
+                  text={formatMoney(amount === "gross" ? line.totalAmount : line.taxableValue, currency)}
+                  preferredPt={7.4}
+                  minPt={5}
                 />
               </td>
             </tr>
           );
         })}
+        {subtotal ? (
+          <tr className="atpl-annex-sub" data-annex-sub={measureIndex}>
+            <td colSpan={trail}>ANNEXURE {subtotal.code} SUBTOTAL</td>
+            <td className="money">{subtotal.text}</td>
+          </tr>
+        ) : null}
         {probeEmpty ? (
           <tr className="q-table__probe" data-q-row="probe">
             <td className="center">&nbsp;</td>

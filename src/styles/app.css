@@ -277,6 +277,34 @@ body {
   color: #777;
 }
 
+.builder-form__warn {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #a40000;
+}
+
+.builder-annexure {
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: #fff;
+}
+
+.builder-annexure__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.builder-annexure__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .builder-item {
   border: 1px solid #ececec;
   background: #fafafa;

@@ -1,9 +1,19 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CommercialTerms, QuotationTotals } from "../../types/quotation";
-import { amountInIndianWords, formatINRCurrency } from "../../utils/money";
+import { amountInWords, formatMoney, type QuotationCurrency } from "../../utils/money";
 import { FitAmount, fitPtForWidth } from "./FitAmount";
 
-const TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
+const INDIA_TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
+  { key: "priceBasis", label: "Prices" },
+  { key: "tax", label: "Tax" },
+  { key: "paymentTerms", label: "Payment Terms" },
+  { key: "deliverySchedule", label: "Delivery Schedule" },
+  { key: "packingForwarding", label: "Packaging" },
+  { key: "freightInsurance", label: "Freight (2%)" },
+  { key: "warranty", label: "Warranty" },
+];
+
+const JAPAN_TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
   { key: "deliverySchedule", label: "Delivery Schedule" },
   { key: "paymentTerms", label: "Payment Terms" },
   { key: "freightInsurance", label: "Freight" },
@@ -12,11 +22,12 @@ const TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
   { key: "scopeOfSupply", label: "Scope of Supply" },
 ];
 
-const GRAND_PREFERRED_PT = 13.5;
-const GRAND_MIN_PT = 10.5;
+const GRAND_PREFERRED_PT = 10;
+const GRAND_MIN_PT = 8;
 
 type Props = {
   terms: CommercialTerms;
+  japan?: boolean;
 };
 
 function amountColumnWidth(row: HTMLElement) {
@@ -37,7 +48,6 @@ function GrandTotalRow({ text }: { text: string }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
   const [fontPt, setFontPt] = useState(GRAND_PREFERRED_PT);
-  const [stacked, setStacked] = useState(false);
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -47,7 +57,6 @@ function GrandTotalRow({ text }: { text: string }) {
     const fit = () => {
       if (!text || row.clientWidth < 2) {
         setFontPt(GRAND_PREFERRED_PT);
-        setStacked(false);
         return;
       }
 
@@ -56,38 +65,20 @@ function GrandTotalRow({ text }: { text: string }) {
         return probe.scrollWidth;
       };
 
-      const style = getComputedStyle(row);
-      const pad =
-        (Number.parseFloat(style.paddingLeft) || 0) +
-        (Number.parseFloat(style.paddingRight) || 0);
-      const sample = row.parentElement?.querySelector(".atpl-summary__value");
-      const oneLine =
-        sample instanceof HTMLElement && sample.clientWidth > 2
-          ? sample.clientWidth
-          : amountColumnWidth(row);
-      const fullWidth = Math.max(0, row.clientWidth - pad);
-
+      const tracks = row.parentElement
+        ? getComputedStyle(row.parentElement)
+            .gridTemplateColumns.split(" ")
+            .map((part) => Number.parseFloat(part) || 0)
+        : [];
+      const track = tracks.length >= 3 ? tracks[2] : 0;
+      const oneLine = track > 2 ? track : amountColumnWidth(row);
       const inline = fitPtForWidth(
         measure,
         oneLine,
         GRAND_PREFERRED_PT,
         GRAND_MIN_PT,
       );
-
-      if (!inline.overflow) {
-        setFontPt(inline.size);
-        setStacked(false);
-        return;
-      }
-
-      const stackedFit = fitPtForWidth(
-        measure,
-        fullWidth,
-        GRAND_PREFERRED_PT,
-        GRAND_MIN_PT,
-      );
-      setFontPt(stackedFit.size);
-      setStacked(true);
+      setFontPt(inline.size);
     };
 
     fit();
@@ -97,14 +88,9 @@ function GrandTotalRow({ text }: { text: string }) {
   }, [text]);
 
   return (
-    <div
-      ref={rowRef}
-      className={
-        stacked ? "atpl-summary__grand atpl-summary__grand--stack" : "atpl-summary__grand"
-      }
-    >
+    <div ref={rowRef} className="atpl-summary__grand">
       <span className="atpl-summary__label">Grand Total</span>
-      <span>:</span>
+      <span className="atpl-summary__colon">:</span>
       <span
         className="atpl-summary__grand-value"
         style={{ fontSize: `${fontPt}pt` }}
@@ -122,7 +108,8 @@ function GrandTotalRow({ text }: { text: string }) {
   );
 }
 
-export function AtplTermsSummary({ terms }: Props) {
+export function AtplTermsSummary({ terms, japan = false }: Props) {
+  const rows = japan ? JAPAN_TERM_ROWS : INDIA_TERM_ROWS;
   return (
     <div className="atpl-lower">
       <section className="atpl-block">
@@ -136,25 +123,23 @@ export function AtplTermsSummary({ terms }: Props) {
             <col />
           </colgroup>
           <tbody>
-            {TERM_ROWS.map((row, index) => (
+            {rows.map((row, index) => (
               <tr
                 key={row.key}
-                className={index === TERM_ROWS.length - 1 ? "atpl-panel__scope" : undefined}
+                className={
+                  japan && index === rows.length - 1 ? "atpl-panel__scope" : undefined
+                }
               >
                 <th scope="row">
                   {index + 1}. {row.label}
                 </th>
                 <td className="atpl-panel__colon">:</td>
-                <td>{terms[row.key]}</td>
+                <td className="atpl-panel__value">{terms[row.key]}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
-      <aside className="atpl-sign">
-        <span className="atpl-sign__line" />
-        <p>Authorized Signatory</p>
-      </aside>
     </div>
   );
 }
@@ -162,19 +147,20 @@ export function AtplTermsSummary({ terms }: Props) {
 export function AtplCommercialSummary({
   totals,
   hasValues,
+  currency = "INR",
   gstLabel,
 }: {
   totals: QuotationTotals;
   hasValues: boolean;
-  gstLabel: string;
+  currency?: QuotationCurrency;
+  gstLabel?: string;
 }) {
-  const subTotal = hasValues ? formatINRCurrency(totals.subTotal) : "";
-  const gstAmount = hasValues ? formatINRCurrency(totals.gstAmount) : "";
-  const roundOff = hasValues ? formatINRCurrency(totals.roundOff) : "";
-  const grandTotal = hasValues ? formatINRCurrency(totals.grandTotal) : "";
-  const words = hasValues
-    ? amountInIndianWords(totals.grandTotal, { rupeesPosition: "after" })
-    : "";
+  const subTotal = hasValues ? formatMoney(totals.subTotal, currency) : "";
+  const freight = hasValues ? formatMoney(totals.freightAmount, currency) : "";
+  const packing = hasValues ? formatMoney(totals.packingAmount, currency) : "";
+  const gst = hasValues ? formatMoney(totals.gstAmount, currency) : "";
+  const grandTotal = hasValues ? formatMoney(totals.grandTotal, currency) : "";
+  const words = hasValues ? amountInWords(totals.grandTotal, currency) : "";
 
   return (
     <div className="atpl-summary-sign">
@@ -183,35 +169,47 @@ export function AtplCommercialSummary({
         <div className="atpl-summary-table">
           <div className="atpl-summary__nums">
             <div className="atpl-summary__row">
-              <span className="atpl-summary__label">Sub Total</span>
-              <span>:</span>
+              <span className="atpl-summary__label">Total Annexure Sub-Totals</span>
+              <span className="atpl-summary__colon">:</span>
               <FitAmount
                 className="atpl-summary__value"
                 text={subTotal}
-                preferredPt={9}
-                minPt={7.5}
+                preferredPt={8}
+                minPt={6.5}
               />
             </div>
             <div className="atpl-summary__row">
-              <span className="atpl-summary__label">{gstLabel}</span>
-              <span>:</span>
+              <span className="atpl-summary__label">Freight &amp; Insurance</span>
+              <span className="atpl-summary__colon">:</span>
               <FitAmount
                 className="atpl-summary__value"
-                text={gstAmount}
-                preferredPt={9}
-                minPt={7.5}
+                text={freight}
+                preferredPt={8}
+                minPt={6.5}
               />
             </div>
             <div className="atpl-summary__row">
-              <span className="atpl-summary__label">Round Off</span>
-              <span>:</span>
+              <span className="atpl-summary__label">Packing &amp; Forwarding</span>
+              <span className="atpl-summary__colon">:</span>
               <FitAmount
                 className="atpl-summary__value"
-                text={roundOff}
-                preferredPt={9}
-                minPt={7.5}
+                text={packing}
+                preferredPt={8}
+                minPt={6.5}
               />
             </div>
+            {gstLabel ? (
+              <div className="atpl-summary__row">
+                <span className="atpl-summary__label">{gstLabel}</span>
+                <span className="atpl-summary__colon">:</span>
+                <FitAmount
+                  className="atpl-summary__value"
+                  text={gst}
+                  preferredPt={8}
+                  minPt={6.5}
+                />
+              </div>
+            ) : null}
             <GrandTotalRow text={grandTotal} />
           </div>
           <div className="atpl-summary__words">

@@ -16,6 +16,18 @@ export function Totals({ totals, hasValues }: TotalsProps) {
         </span>
       </div>
       <div className="q-totals__row">
+        <span className="q-totals__label">Freight &amp; Insurance</span>
+        <span className="q-totals__value">
+          {hasValues ? formatINR(totals.freightAmount) : ""}
+        </span>
+      </div>
+      <div className="q-totals__row">
+        <span className="q-totals__label">Packing &amp; Forwarding</span>
+        <span className="q-totals__value">
+          {hasValues ? formatINR(totals.packingAmount) : ""}
+        </span>
+      </div>
+      <div className="q-totals__row">
         <span className="q-totals__label">GST Amount</span>
         <span className="q-totals__value">
           {hasValues ? formatINR(totals.gstAmount) : ""}

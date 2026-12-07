@@ -15,6 +15,15 @@ export const COMPANY = {
   websites: ["www.arhantechnologies.com", "www.arhan.co.in"],
   logoSrc: "/arhan-logo.png",
   japanLogoSrc: "/arhan-japan-logo.png",
+  japan: {
+    legalName: "Arhan Japan Kabushiki Kaisha",
+    corporateOffice:
+      "914-1, Oya, Kamishidami, Moriyama-Ku, Nagoya, Aichi, JAPAN 463-0001",
+    salesCenter: "201-6, Nishinohata, Kottsu, Inuyama, Aichi, JAPAN 484-0079",
+    phone: "+81-568-54-1005",
+    email: "a.m@bell.ocn.ne.jp",
+    websites: ["www.arhan-japan.com", "www.arhan.co.in"],
+  },
 } as const;
 
 export const GENERAL_TERMS: { title: string; body: string }[] = [

@@ -1,6 +1,12 @@
 import type { ChangeEvent } from "react";
-import { TERM_OPTIONS, emptyItem } from "../../data/quotations";
-import type { CommercialTerms, Customer, QuotationData, QuotationItem } from "../../types/quotation";
+import { TERM_OPTIONS, emptyAnnexure, emptyItem, nextAnnexureCode } from "../../data/quotations";
+import type {
+  Annexure,
+  CommercialTerms,
+  Customer,
+  QuotationData,
+  QuotationItem,
+} from "../../types/quotation";
 
 type QuotationFormProps = {
   data: QuotationData;
@@ -21,15 +27,57 @@ function patchTerms(
   return { ...data, terms: { ...data.terms, ...patch } };
 }
 
-function patchItem(
+function mapAnnexure(
   data: QuotationData,
-  id: string,
-  patch: Partial<QuotationItem>,
+  annexureId: string,
+  update: (annexure: Annexure) => Annexure,
 ): QuotationData {
   return {
     ...data,
-    items: data.items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    annexures: data.annexures.map((annexure) =>
+      annexure.id === annexureId ? update(annexure) : annexure,
+    ),
   };
+}
+
+function patchItem(
+  data: QuotationData,
+  annexureId: string,
+  itemId: string,
+  patch: Partial<QuotationItem>,
+): QuotationData {
+  return mapAnnexure(data, annexureId, (annexure) => ({
+    ...annexure,
+    items: annexure.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
+  }));
+}
+
+function annexureWarnings(data: QuotationData, annexure: Annexure): string[] {
+  const warnings: string[] = [];
+  if (!annexure.code.trim()) warnings.push("Enter an annexure identifier.");
+  const duplicate = data.annexures.some(
+    (other) =>
+      other.id !== annexure.id &&
+      other.code.trim().toUpperCase() === annexure.code.trim().toUpperCase() &&
+      annexure.code.trim() !== "",
+  );
+  if (duplicate) warnings.push("This identifier is already used by another annexure.");
+  if (!annexure.description.trim()) {
+    warnings.push("Enter the annexure description. It is not taken from component names.");
+  }
+  const priced = annexure.items.some(
+    (item) => item.quantity !== null && item.unitPrice !== null,
+  );
+  if (!priced) warnings.push("Add a component with quantity and list price.");
+  const invalid = annexure.items.some(
+    (item) =>
+      (item.quantity !== null && item.quantity < 0) ||
+      (item.unitPrice !== null && item.unitPrice < 0) ||
+      (item.discount !== null && item.discount < 0) ||
+      (item.gst !== null && item.gst < 0),
+  );
+  if (invalid) warnings.push("Quantity, price, discount and GST cannot be negative.");
+  return warnings;
 }
 
 function numberOrNull(value: string): number | null {
@@ -167,124 +215,241 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
 
       <section>
         <div className="builder-form__head">
-          <h3>Products</h3>
+          <h3>Annexures</h3>
           <button
             type="button"
             className="btn btn--ghost"
-            onClick={() => onChange({ ...data, items: [...data.items, emptyItem()] })}
+            onClick={() =>
+              onChange({
+                ...data,
+                annexures: [
+                  ...data.annexures,
+                  emptyAnnexure(nextAnnexureCode(data.annexures.map((annexure) => annexure.code))),
+                ],
+              })
+            }
           >
-            + Add Product
+            + Add Annexure
           </button>
         </div>
-        {data.items.length === 0 ? (
-          <p className="builder-form__hint">
-            No products yet. The preview keeps nine blank rows so the template
-            layout is visible.
-          </p>
+        {data.annexures.length === 0 ? (
+          <p className="builder-form__warn">Add an annexure before pricing the quotation.</p>
         ) : null}
-        {data.items.map((item, index) => (
-          <article key={item.id} className="builder-item">
-            <header>
-              <span>Item {index + 1}</span>
-              <button
-                type="button"
-                className="btn btn--text"
-                onClick={() =>
-                  onChange({
-                    ...data,
-                    items: data.items.filter((row) => row.id !== item.id),
-                  })
-                }
-              >
-                Remove
-              </button>
+        {data.annexures.map((annexure, annexureIndex) => (
+          <article key={annexure.id} className="builder-annexure">
+            <header className="builder-annexure__bar">
+              <strong>Annexure {annexure.code || annexureIndex + 1}</strong>
+              <span className="builder-annexure__actions">
+                <button
+                  type="button"
+                  className="btn btn--text"
+                  disabled={annexureIndex === 0}
+                  onClick={() => {
+                    const annexures = [...data.annexures];
+                    const [moved] = annexures.splice(annexureIndex, 1);
+                    annexures.splice(annexureIndex - 1, 0, moved);
+                    onChange({ ...data, annexures });
+                  }}
+                >
+                  Up
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--text"
+                  disabled={annexureIndex === data.annexures.length - 1}
+                  onClick={() => {
+                    const annexures = [...data.annexures];
+                    const [moved] = annexures.splice(annexureIndex, 1);
+                    annexures.splice(annexureIndex + 1, 0, moved);
+                    onChange({ ...data, annexures });
+                  }}
+                >
+                  Down
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--text"
+                  onClick={() =>
+                    onChange({
+                      ...data,
+                      annexures: data.annexures.filter((row) => row.id !== annexure.id),
+                    })
+                  }
+                >
+                  Remove
+                </button>
+              </span>
             </header>
-            <label>
-              Part No.
-              <input
-                value={item.partNumber}
-                onChange={(e) =>
-                  onChange(patchItem(data, item.id, { partNumber: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              Model / Description
-              <input
-                value={item.description}
-                onChange={(e) =>
-                  onChange(patchItem(data, item.id, { description: e.target.value }))
-                }
-              />
-            </label>
             <div className="builder-form__row">
               <label>
-                Make
+                Identifier
                 <input
-                  value={item.make}
-                  onChange={(e) =>
-                    onChange(patchItem(data, item.id, { make: e.target.value }))
-                  }
-                />
-              </label>
-              <label>
-                HSN / SAC
-                <input
-                  value={item.hsn}
-                  onChange={(e) =>
-                    onChange(patchItem(data, item.id, { hsn: e.target.value }))
-                  }
-                />
-              </label>
-            </div>
-            <div className="builder-form__row builder-form__row--3">
-              <label>
-                GST %
-                <input
-                  type="number"
-                  value={item.gst ?? ""}
-                  onChange={(e) =>
-                    onChange(patchItem(data, item.id, { gst: numberOrNull(e.target.value) }))
-                  }
-                />
-              </label>
-              <label>
-                Qty
-                <input
-                  type="number"
-                  value={item.quantity ?? ""}
+                  value={annexure.code}
                   onChange={(e) =>
                     onChange(
-                      patchItem(data, item.id, { quantity: numberOrNull(e.target.value) }),
+                      mapAnnexure(data, annexure.id, (row) => ({
+                        ...row,
+                        code: e.target.value,
+                      })),
                     )
                   }
                 />
               </label>
               <label>
-                List Price
+                Description
                 <input
-                  type="number"
-                  value={item.unitPrice ?? ""}
+                  value={annexure.description}
                   onChange={(e) =>
                     onChange(
-                      patchItem(data, item.id, { unitPrice: numberOrNull(e.target.value) }),
+                      mapAnnexure(data, annexure.id, (row) => ({
+                        ...row,
+                        description: e.target.value,
+                      })),
                     )
                   }
                 />
               </label>
             </div>
-            <label>
-              Discount %
-              <input
-                type="number"
-                value={item.discount ?? ""}
-                onChange={(e) =>
-                  onChange(
-                    patchItem(data, item.id, { discount: numberOrNull(e.target.value) }),
-                  )
-                }
-              />
-            </label>
+            {annexureWarnings(data, annexure).map((warning) => (
+              <p key={warning} className="builder-form__warn">
+                {warning}
+              </p>
+            ))}
+            {annexure.items.map((item, index) => (
+              <article key={item.id} className="builder-item">
+                <header>
+                  <span>Component {index + 1}</span>
+                  <button
+                    type="button"
+                    className="btn btn--text"
+                    onClick={() =>
+                      onChange(
+                        mapAnnexure(data, annexure.id, (row) => ({
+                          ...row,
+                          items: row.items.filter((entry) => entry.id !== item.id),
+                        })),
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </header>
+                <label>
+                  Part No.
+                  <input
+                    value={item.partNumber}
+                    onChange={(e) =>
+                      onChange(
+                        patchItem(data, annexure.id, item.id, { partNumber: e.target.value }),
+                      )
+                    }
+                  />
+                </label>
+                <label>
+                  Model / Description
+                  <input
+                    value={item.description}
+                    onChange={(e) =>
+                      onChange(
+                        patchItem(data, annexure.id, item.id, { description: e.target.value }),
+                      )
+                    }
+                  />
+                </label>
+                <div className="builder-form__row">
+                  <label>
+                    Make
+                    <input
+                      value={item.make}
+                      onChange={(e) =>
+                        onChange(patchItem(data, annexure.id, item.id, { make: e.target.value }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    HSN / SAC
+                    <input
+                      value={item.hsn}
+                      onChange={(e) =>
+                        onChange(patchItem(data, annexure.id, item.id, { hsn: e.target.value }))
+                      }
+                    />
+                  </label>
+                </div>
+                <div className="builder-form__row builder-form__row--3">
+                  <label>
+                    GST %
+                    <input
+                      type="number"
+                      value={item.gst ?? ""}
+                      onChange={(e) =>
+                        onChange(
+                          patchItem(data, annexure.id, item.id, {
+                            gst: numberOrNull(e.target.value),
+                          }),
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Qty
+                    <input
+                      type="number"
+                      value={item.quantity ?? ""}
+                      onChange={(e) =>
+                        onChange(
+                          patchItem(data, annexure.id, item.id, {
+                            quantity: numberOrNull(e.target.value),
+                          }),
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    List Price
+                    <input
+                      type="number"
+                      value={item.unitPrice ?? ""}
+                      onChange={(e) =>
+                        onChange(
+                          patchItem(data, annexure.id, item.id, {
+                            unitPrice: numberOrNull(e.target.value),
+                          }),
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+                <label>
+                  Discount %
+                  <input
+                    type="number"
+                    value={item.discount ?? ""}
+                    onChange={(e) =>
+                      onChange(
+                        patchItem(data, annexure.id, item.id, {
+                          discount: numberOrNull(e.target.value),
+                        }),
+                      )
+                    }
+                  />
+                </label>
+              </article>
+            ))}
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() =>
+                onChange(
+                  mapAnnexure(data, annexure.id, (row) => ({
+                    ...row,
+                    items: [...row.items, emptyItem()],
+                  })),
+                )
+              }
+            >
+              + Add Component
+            </button>
           </article>
         ))}
       </section>
@@ -293,10 +458,13 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
         <h3>Commercial Terms</h3>
         {(
           [
-            ["deliverySchedule", "Delivery Schedule"],
-            ["freightInsurance", "Freight & Insurance"],
+            ["priceBasis", "Prices"],
+            ["tax", "Tax"],
             ["paymentTerms", "Payment Terms"],
-            ["packingForwarding", "Packing & Forwarding"],
+            ["deliverySchedule", "Delivery Schedule"],
+            ["packingForwarding", "Packaging"],
+            ["freightInsurance", "Freight (2%)"],
+            ["warranty", "Warranty"],
             ["validity", "Validity"],
             ["scopeOfSupply", "Scope of Supply"],
           ] as const
@@ -316,6 +484,38 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
             </select>
           </label>
         ))}
+        <label>
+          Freight &amp; Insurance amount
+          <input
+            type="number"
+            value={data.freightAmount ?? ""}
+            placeholder="Exclusive of GST"
+            onChange={(e) => onChange({ ...data, freightAmount: numberOrNull(e.target.value) })}
+          />
+        </label>
+        <label>
+          Packing &amp; Forwarding amount
+          <input
+            type="number"
+            value={data.packingAmount ?? ""}
+            placeholder="Exclusive of GST"
+            onChange={(e) => onChange({ ...data, packingAmount: numberOrNull(e.target.value) })}
+          />
+        </label>
+        <label>
+          GST % on freight &amp; packing
+          <input
+            type="number"
+            value={data.chargeGstRate ?? ""}
+            placeholder="Blank if these charges are not taxable"
+            onChange={(e) => onChange({ ...data, chargeGstRate: numberOrNull(e.target.value) })}
+          />
+        </label>
+        <p className="builder-form__hint">
+          These amounts are entered manually and stay out of the annexure subtotals. GST is
+          added once, on the component taxable values and on these charges only when a rate
+          is entered here.
+        </p>
       </section>
 
       <section>

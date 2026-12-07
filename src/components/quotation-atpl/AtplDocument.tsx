@@ -1,29 +1,38 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import type { ComputedLine, QuotationData, QuotationTotals } from "../../types/quotation";
+import { COMPANY } from "../../data/company";
+import type { QuotationData } from "../../types/quotation";
 import {
-  packProductPages,
-  plansEqual,
-  resolvePageLines,
-  type PaginationMetrics,
-  type ProductPagePlan,
-} from "../../utils/pagination";
-import { computeLines, computeTotals, gstRateLabel } from "../../utils/totals";
-import { AtplClosing } from "./Closing";
+  packQuotePages,
+  quotePlansEqual,
+  type AnnexurePageMetrics,
+  type QuotePagePlan,
+} from "../../utils/annexurePagination";
+import { formatMoney, type QuotationCurrency } from "../../utils/money";
+import {
+  computeAnnexures,
+  computeLines,
+  computeTotals,
+  hasPricedLines,
+  quotationGstLabel,
+  type ComputedAnnexure,
+} from "../../utils/totals";
+import { AtplSignOff } from "./Closing";
 import { AtplCustomerMeta } from "./CustomerMeta";
-import { AtplFooter } from "./Footer";
+import { AtplFooter, japanContact } from "./Footer";
 import { AtplGeneralTerms, AtplGeneralTermsMeasure } from "./GeneralTerms";
 import { AtplHeader } from "./Header";
 import { AtplIntro } from "./Intro";
+import { AtplPartsDocument } from "./AtplPartsDocument";
 import { AtplProductTable } from "./ProductTable";
 import { AtplTermsSummary, AtplCommercialSummary } from "./TermsSummary";
 import { AtplTitle } from "./Title";
-
-const ATPL_MIN_ROWS = 10;
 
 type AtplDocumentProps = {
   data: QuotationData;
   compareOverlay?: boolean;
   logoSrc?: string;
+  currency?: QuotationCurrency;
+  partsTable?: boolean;
 };
 
 function outerHeight(element: Element | null | undefined) {
@@ -36,10 +45,17 @@ function outerHeight(element: Element | null | undefined) {
   );
 }
 
-function readMetrics(root: HTMLElement, lineCount: number): PaginationMetrics | null {
+function groupedHeights(root: HTMLElement, attribute: string, count: number) {
+  return Array.from({ length: count }, (_, index) =>
+    [...root.querySelectorAll<HTMLElement>(`[${attribute}="${index}"]`)].map(
+      (row) => row.offsetHeight,
+    ),
+  );
+}
+
+function readMetrics(root: HTMLElement, annexureCount: number): AnnexurePageMetrics | null {
   const page = root.querySelector<HTMLElement>("[data-measure='page']");
   if (!page) return null;
-
   const style = getComputedStyle(page);
   const body = root.querySelector<HTMLElement>(".atpl-body");
   const bodyStyle = body ? getComputedStyle(body) : null;
@@ -49,201 +65,347 @@ function readMetrics(root: HTMLElement, lineCount: number): PaginationMetrics | 
     (Number.parseFloat(style.paddingBottom) || 0) -
     (bodyStyle ? Number.parseFloat(bodyStyle.paddingTop) || 0 : 0) -
     (bodyStyle ? Number.parseFloat(bodyStyle.paddingBottom) || 0 : 0);
-
-  const table = root.querySelector<HTMLTableElement>("[data-measure='table'] table");
-  const thead = table?.tHead ?? null;
-  const itemRows = [...root.querySelectorAll<HTMLTableRowElement>("[data-q-row='item']")];
-  const probe = root.querySelector<HTMLTableRowElement>("[data-q-row='probe']");
-  const tableStyle = table ? getComputedStyle(table) : null;
-  const tableMargin = tableStyle
-    ? (Number.parseFloat(tableStyle.marginTop) || 0) +
-      (Number.parseFloat(tableStyle.marginBottom) || 0)
+  const summaryTable = root.querySelector<HTMLTableElement>("[data-measure='summary-table']");
+  const annexTable =
+    root.querySelector<HTMLElement>("[data-annex-head]")?.closest("table") ?? null;
+  const tableStyle = annexTable ? getComputedStyle(annexTable) : null;
+  const summaryStyle = summaryTable ? getComputedStyle(summaryTable) : null;
+  const summaryMargin = summaryStyle
+    ? (Number.parseFloat(summaryStyle.marginTop) || 0) +
+      (Number.parseFloat(summaryStyle.marginBottom) || 0)
     : 0;
-  const spacer = root.querySelector<HTMLElement>("[data-measure='spacer']");
-  const spacerMin = spacer
-    ? Math.max(
-        Number.parseFloat(getComputedStyle(spacer).minHeight) || 0,
-        (1.4 * 96) / 25.4,
-      )
-    : (1.4 * 96) / 25.4;
-
-  const gtcBlock = root.querySelector<HTMLElement>("[data-measure='gtc']");
-  const gtcTitleEl = root.querySelector<HTMLElement>("[data-measure='gtc-title']");
-  const gtcBlockTop = gtcBlock
-    ? Number.parseFloat(getComputedStyle(gtcBlock).marginTop) || 0
-    : 0;
-  const gtcList = gtcBlock?.querySelector<HTMLElement>(".atpl-gterms");
+  const gtcList = root.querySelector<HTMLElement>("[data-measure='gtc'] .atpl-gterms");
   const gtcGap = gtcList
     ? Number.parseFloat(getComputedStyle(gtcList).rowGap || getComputedStyle(gtcList).gap) || 0
     : 0;
-  const gtcItems = [...root.querySelectorAll<HTMLElement>("[data-measure='gtc-item']")];
+  const spacer = root.querySelector<HTMLElement>("[data-measure='spacer']");
 
   return {
     innerHeight,
     header: outerHeight(root.querySelector("[data-measure='header']")),
     title: outerHeight(root.querySelector("[data-measure='title']")),
     footer: outerHeight(root.querySelector("[data-measure='footer']")),
-    customerIntro: outerHeight(root.querySelector("[data-measure='customer-intro']")),
-    continueNote: outerHeight(root.querySelector("[data-measure='continue-note']")),
+    spacerMin: spacer
+      ? Math.max(Number.parseFloat(getComputedStyle(spacer).minHeight) || 0, (1.4 * 96) / 25.4)
+      : (1.4 * 96) / 25.4,
     continuedLabel: outerHeight(root.querySelector("[data-measure='continued']")),
-    closing: outerHeight(root.querySelector("[data-measure='closing']")),
-    notice: 0,
-    spacerMin,
-    tableMargin,
-    thead: thead?.offsetHeight ?? 0,
-    rowHeights: itemRows.slice(0, lineCount).map((row) => row.offsetHeight),
-    emptyRowHeight: probe?.offsetHeight || itemRows[0]?.offsetHeight || 24,
-    gtcTitle: outerHeight(gtcTitleEl) + gtcBlockTop,
-    gtcItemHeights: gtcItems.map((item, index) => {
-      const extra = index < gtcItems.length - 1 ? gtcGap : 0;
-      return item.offsetHeight + extra;
-    }),
+    continueNote: outerHeight(root.querySelector("[data-measure='continue-note']")),
+    customerIntro: outerHeight(root.querySelector("[data-measure='customer-intro']")),
+    terms: outerHeight(root.querySelector("[data-measure='terms']")),
+    summaryHead: (summaryTable?.tHead?.offsetHeight ?? 0) + summaryMargin,
+    summaryRowHeights: [...root.querySelectorAll<HTMLElement>("[data-summary-row]")].map(
+      (row) => row.offsetHeight,
+    ),
+    totals: outerHeight(root.querySelector("[data-measure='totals']")),
+    remarks: outerHeight(root.querySelector("[data-measure='remarks']")),
+    thead: annexTable?.tHead?.offsetHeight ?? 0,
+    tableMargin: tableStyle
+      ? (Number.parseFloat(tableStyle.marginTop) || 0) +
+        (Number.parseFloat(tableStyle.marginBottom) || 0)
+      : 0,
+    headingHeights: groupedHeights(root, "data-annex-head", annexureCount).map(
+      (rows) => rows[0] ?? 0,
+    ),
+    continueHeights: Array.from({ length: annexureCount }, (_, index) =>
+      outerHeight(root.querySelector(`[data-annex-continue="${index}"]`)),
+    ),
+    subtotalHeights: groupedHeights(root, "data-annex-sub", annexureCount).map(
+      (rows) => rows[0] ?? 0,
+    ),
+    rowHeights: groupedHeights(root, "data-annex-line", annexureCount),
+    gtcTitle: outerHeight(root.querySelector("[data-measure='gtc-title']")),
+    gtcContinueTitle: outerHeight(root.querySelector("[data-measure='gtc-continue']")),
+    gtcItemHeights: [...root.querySelectorAll<HTMLElement>("[data-measure='gtc-item']")].map(
+      (item) => item.offsetHeight,
+    ),
+    gtcGap,
   };
 }
 
-function ClosingBlock({
-  data,
-  totals,
-  hasValues,
-  gstLabel,
+function moneyText(amount: number, show: boolean, currency: QuotationCurrency) {
+  return show ? formatMoney(amount, currency) : "";
+}
+
+type SummaryRow = {
+  id: string;
+  code: string;
+  description: string;
+  quantity: string;
+  unitPrice: string;
+  totalPrice: string;
+};
+
+function annexureQuantity(annexure: ComputedAnnexure) {
+  let total = 0;
+  let any = false;
+  for (const line of annexure.lines) {
+    if (line.quantity === null || line.quantity === undefined) continue;
+    any = true;
+    total += Number(line.quantity);
+  }
+  if (!any) return "";
+  return Number.isInteger(total) ? String(total) : String(total);
+}
+
+function annexureUnitPrice(
+  annexure: ComputedAnnexure,
+  show: boolean,
+  currency: QuotationCurrency,
+) {
+  if (!show) return "";
+  const prices = annexure.lines
+    .filter((line) => line.discountedPrice !== null && line.quantity)
+    .map((line) => line.discountedPrice as number);
+  if (prices.length === 0) return "";
+  const first = prices[0];
+  const same = prices.every((price) => Math.abs(price - first) < 0.005);
+  return same ? formatMoney(first, currency) : "";
+}
+
+function annexureSerial(code: string) {
+  const letter = code.trim().toUpperCase();
+  if (letter.length !== 1) return "";
+  const index = letter.charCodeAt(0) - 65;
+  if (index < 0 || index > 3) return "";
+  return String(index + 1);
+}
+
+function AnnexureSummaryTable({
+  rows,
+  currency,
+  measure = false,
+  fill = 0,
 }: {
-  data: QuotationData;
-  totals: QuotationTotals;
-  hasValues: boolean;
-  gstLabel: string;
+  rows: SummaryRow[];
+  currency: QuotationCurrency;
+  measure?: boolean;
+  fill?: number;
 }) {
   return (
-    <>
+    <table
+      className="atpl-table atpl-annex-summary"
+      data-measure={measure ? "summary-table" : undefined}
+    >
+      <colgroup>
+        <col className="col-code" />
+        <col />
+        <col className="col-qty" />
+        <col className="col-unit" />
+        <col className="col-total" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Sr. No.</th>
+          <th>Description</th>
+          <th>Quantity</th>
+          <th>Unit Price ({currency})</th>
+          <th>Total Price ({currency})</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id} data-summary-row={measure ? "" : undefined}>
+            <td className="center">{row.code}</td>
+            <td>{row.description}</td>
+            <td className="center">{row.quantity}</td>
+            <td className="money">{row.unitPrice}</td>
+            <td className="money">{row.totalPrice}</td>
+          </tr>
+        ))}
+        {Array.from({ length: fill }, (_, index) => (
+          <tr key={`fill-${index}`} data-summary-fill="">
+            <td />
+            <td />
+            <td />
+            <td />
+            <td />
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function TermsAndSummary({
+  data,
+  totals,
+  showFigures,
+  currency,
+  gstLabel,
+  japan = false,
+}: {
+  data: QuotationData;
+  totals: ReturnType<typeof computeTotals>;
+  showFigures: boolean;
+  currency: QuotationCurrency;
+  gstLabel?: string;
+  japan?: boolean;
+}) {
+  return (
+    <div className="atpl-balance">
+      <AtplTermsSummary terms={data.terms} japan={japan} />
       <AtplCommercialSummary
         totals={totals}
-        hasValues={hasValues}
+        hasValues={showFigures}
+        currency={currency}
         gstLabel={gstLabel}
       />
-      <AtplTermsSummary terms={data.terms} />
-      <AtplClosing data={data} />
-    </>
+    </div>
   );
 }
 
-function ProductPage({
+function continuation(code: string, description: string) {
+  const text = description.trim();
+  return text ? `Annexure ${code} — ${text} (continued)` : `Annexure ${code} (continued)`;
+}
+
+export function AtplDocument(props: AtplDocumentProps) {
+  if (props.partsTable) return <AtplPartsDocument {...props} />;
+  return <AtplAnnexureDocument {...props} />;
+}
+
+function AtplAnnexureDocument({
   data,
-  lines,
-  role,
-  page,
-  pageCount,
-  totals,
-  hasValues,
-  gstLabel,
-  compareOverlay,
-  gtcStart = 0,
-  gtcEnd = 0,
-  showGtcHeading = false,
+  compareOverlay = false,
   logoSrc,
-}: {
-  data: QuotationData;
-  lines: ComputedLine[];
-  role: ProductPagePlan["role"];
-  page: number;
-  pageCount: number;
-  totals: QuotationTotals;
-  hasValues: boolean;
-  gstLabel: string;
-  compareOverlay?: boolean;
-  gtcStart?: number;
-  gtcEnd?: number;
-  showGtcHeading?: boolean;
-  logoSrc?: string;
-}) {
-  const showCustomer = role === "short" || role === "start";
-  const showClose = role === "short" || role === "close";
-  const hasGtc = gtcEnd > gtcStart || showGtcHeading;
-  const showContinueNote = !showCustomer && (lines.length > 0 || hasGtc);
-  const isLast = page === pageCount;
+  currency = "INR",
+}: AtplDocumentProps) {
+  const annexures = computeAnnexures(data);
+  const totals = computeTotals(data);
+  const showFigures =
+    hasPricedLines(data) || data.freightAmount !== null || data.packingAmount !== null;
+  const gstLabel =
+    logoSrc === COMPANY.japanLogoSrc ? undefined : quotationGstLabel(data, computeLines(data));
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [summaryFill, setSummaryFill] = useState(0);
+  const [plan, setPlan] = useState<QuotePagePlan[]>([
+    { kind: "summary", rowStart: 0, rowEnd: annexures.length, showIntro: true, showTotals: true },
+  ]);
+
+  useLayoutEffect(() => {
+    const root = measureRef.current;
+    if (!root) return;
+    const apply = () => {
+      if (window.matchMedia("print").matches) return;
+      const metrics = readMetrics(root, annexures.length);
+      if (!metrics || metrics.innerHeight < 400) return;
+      const next = packQuotePages(metrics);
+      setPlan((current) => (quotePlansEqual(current, next) ? current : next));
+    };
+    apply();
+    const fonts = document.fonts?.ready.then(apply);
+    const observer = new ResizeObserver(apply);
+    observer.observe(root);
+    const page = root.querySelector("[data-measure='page']");
+    if (page) observer.observe(page);
+    return () => {
+      observer.disconnect();
+      void fonts;
+    };
+  }, [data, annexures.length]);
+
+  const summaryRows: SummaryRow[] = [
+    {
+      id: "quotation-summary",
+      code: "",
+      description: data.customer.subject.trim(),
+      quantity: "",
+      unitPrice: "",
+      totalPrice: "",
+    },
+    ...annexures.map((annexure) => ({
+      id: annexure.id,
+      code: annexureSerial(annexure.code),
+      description: annexure.description,
+      quantity: annexureQuantity(annexure),
+      unitPrice: annexureUnitPrice(annexure, showFigures, currency),
+      totalPrice: moneyText(annexure.subtotal, showFigures, currency),
+    })),
+  ];
+
+  useLayoutEffect(() => {
+    const balance = document.querySelector(".q-document > section.a4-page .atpl-balance");
+    const page = balance?.closest("section.a4-page");
+    if (!(page instanceof HTMLElement)) return;
+    const spacer = page.querySelector(".a4-page__spacer");
+    const row = page.querySelector(".atpl-annex-summary tbody tr");
+    if (!(spacer instanceof HTMLElement) || !(row instanceof HTMLElement)) return;
+    const rowHeight = row.offsetHeight;
+    if (rowHeight < 1) return;
+    const fillers = page.querySelectorAll("[data-summary-fill]").length;
+    const reserved = 7 * (page.offsetWidth / 210);
+    const spare = spacer.offsetHeight + fillers * rowHeight;
+    const next = Math.max(0, Math.floor((spare - reserved) / rowHeight));
+    setSummaryFill((current) => (current === next ? current : next));
+  }, [plan, data, summaryRows]);
 
   return (
-    <section className={`print-page quotation-page page a4-page atpl-page page-${page}`}>
-      {compareOverlay && page === 1 ? (
-        <img
-          className="a4-page__overlay"
-          src="/template-atpl-reference.jpg"
-          alt=""
-          aria-hidden="true"
+    <div className="q-document">
+      <div ref={measureRef}>
+        <MeasureSheet
+          data={data}
+          annexures={annexures}
+          totals={totals}
+          showFigures={showFigures}
+          currency={currency}
+          logoSrc={logoSrc}
+          summaryRows={summaryRows}
+          gstLabel={gstLabel}
         />
-      ) : null}
-
-      <AtplHeader logoSrc={logoSrc} />
-
-      <div className="atpl-body">
-        {showCustomer ? (
-          <AtplCustomerMeta
-            customer={data.customer}
-            quotationNumber={data.quotationNumber}
-            revision={data.revision}
-            date={data.date}
-            reference={data.reference}
-            preparedBy={data.preparedBy}
-          />
-        ) : showContinueNote ? (
-          <p className="atpl-continue">
-            Continuation of Quotation No. {data.quotationNumber || "—"}
-          </p>
-        ) : null}
-
-        <AtplTitle isoCode={data.isoCode} />
-        {showCustomer ? <AtplIntro /> : null}
-
-        {lines.length > 0 ? <AtplProductTable lines={lines} /> : null}
-
-        {showClose ? (
-          <ClosingBlock
-            data={data}
-            totals={totals}
-            hasValues={hasValues}
-            gstLabel={gstLabel}
-          />
-        ) : null}
-
-        {hasGtc ? (
-          <AtplGeneralTerms
-            start={gtcStart}
-            end={gtcEnd}
-            showHeading={showGtcHeading}
-          />
-        ) : null}
-
-        {isLast ? null : <p className="atpl-continued">Continued on next page</p>}
-        <div className="a4-page__spacer" />
       </div>
-
-      <AtplFooter page={page} pageCount={pageCount} />
-    </section>
+      {plan.map((pagePlan, index) => (
+        <QuoteSheet
+          key={`${pagePlan.kind}-${index}`}
+          plan={pagePlan}
+          data={data}
+          annexures={annexures}
+          summaryRows={summaryRows}
+          totals={totals}
+          showFigures={showFigures}
+          currency={currency}
+          logoSrc={logoSrc}
+          gstLabel={gstLabel}
+          summaryFill={pagePlan.kind === "summary" && pagePlan.showTotals ? summaryFill : 0}
+          page={index + 1}
+          pageCount={plan.length}
+          compareOverlay={compareOverlay && index === 0}
+        />
+      ))}
+    </div>
   );
 }
 
-function PaginationMeasure({
+function MeasureSheet({
   data,
-  lines,
+  annexures,
   totals,
-  hasValues,
-  gstLabel,
+  showFigures,
+  currency,
   logoSrc,
+  summaryRows,
+  gstLabel,
 }: {
   data: QuotationData;
-  lines: ComputedLine[];
-  totals: QuotationTotals;
-  hasValues: boolean;
-  gstLabel: string;
+  annexures: ComputedAnnexure[];
+  totals: ReturnType<typeof computeTotals>;
+  showFigures: boolean;
+  currency: QuotationCurrency;
   logoSrc?: string;
+  summaryRows: SummaryRow[];
+  gstLabel?: string;
 }) {
   return (
     <div className="q-measure" aria-hidden="true">
-      <section className="a4-page atpl-page" data-measure="page">
+      <section
+        className={`a4-page atpl-page${logoSrc === COMPANY.japanLogoSrc ? " atpl-page--japan" : ""}`}
+        data-measure="page"
+      >
         <div className="atpl-measure-slot" data-measure="header">
           <AtplHeader logoSrc={logoSrc} />
         </div>
         <div className="atpl-body">
           <div className="atpl-measure-slot" data-measure="title">
-            <AtplTitle isoCode={data.isoCode} />
+            <AtplTitle isoCode={logoSrc === COMPANY.japanLogoSrc ? undefined : data.isoCode} />
           </div>
           <div className="atpl-measure-slot" data-measure="customer-intro">
             <AtplCustomerMeta
@@ -256,114 +418,244 @@ function PaginationMeasure({
             />
             <AtplIntro />
           </div>
+          <AnnexureSummaryTable rows={summaryRows} currency={currency} measure />
+          <div className="atpl-measure-slot" data-measure="totals">
+            <TermsAndSummary
+              data={data}
+              totals={totals}
+              showFigures={showFigures}
+              currency={currency}
+              gstLabel={gstLabel}
+              japan={logoSrc === COMPANY.japanLogoSrc}
+            />
+          </div>
+          <div className="atpl-measure-slot" data-measure="remarks">
+            <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />
+          </div>
           <p className="atpl-continue" data-measure="continue-note">
             Continuation of Quotation No. {data.quotationNumber || "—"}
           </p>
-          <div className="atpl-measure-slot" data-measure="table">
-            <AtplProductTable lines={lines} probeEmpty />
-          </div>
+          {annexures.map((annexure, index) => (
+            <p
+              key={annexure.id}
+              className="atpl-annex-continue"
+              data-annex-continue={index}
+            >
+              {continuation(annexure.code, annexure.description)}
+            </p>
+          ))}
+          {annexures.map((annexure, index) => (
+            <AtplProductTable
+              key={annexure.id}
+              lines={annexure.lines}
+              currency={currency}
+              measureIndex={index}
+              heading={{ code: annexure.code, description: annexure.description }}
+              subtotal={{
+                code: annexure.code,
+                text: moneyText(annexure.subtotal, showFigures, currency),
+              }}
+            />
+          ))}
           <p className="atpl-continued" data-measure="continued">
             Continued on next page
           </p>
-          <div className="atpl-measure-slot" data-measure="closing">
-            <ClosingBlock
-              data={data}
-              totals={totals}
-              hasValues={hasValues}
-              gstLabel={gstLabel}
-            />
-          </div>
           <AtplGeneralTermsMeasure />
+          <p className="atpl-gtitle" data-measure="gtc-continue">
+            General Terms &amp; Conditions (contd.)
+          </p>
           <div className="a4-page__spacer" data-measure="spacer" />
         </div>
         <div className="atpl-measure-slot" data-measure="footer">
-          <AtplFooter page={1} pageCount={2} />
+          <AtplFooter page={1} pageCount={2} {...japanContact(logoSrc)} />
         </div>
       </section>
     </div>
   );
 }
 
-export function AtplDocument({
+function QuoteSheet({
+  plan,
   data,
-  compareOverlay = false,
+  annexures,
+  summaryRows,
+  totals,
+  showFigures,
+  currency,
   logoSrc,
-}: AtplDocumentProps) {
-  const computed = computeLines(data);
-  const totals = computeTotals(computed);
-  const hasValues = data.items.some(
-    (item) => item.quantity !== null && item.unitPrice !== null,
-  );
-  const gstLabel = gstRateLabel(computed);
-  const measureRef = useRef<HTMLDivElement>(null);
-  const [plan, setPlan] = useState<ProductPagePlan[]>([
-    { role: "short", start: 0, end: computed.length, padTo: ATPL_MIN_ROWS },
-  ]);
-
-  useLayoutEffect(() => {
-    const root = measureRef.current;
-    if (!root) return;
-
-    const apply = () => {
-      if (window.matchMedia("print").matches) return;
-      const metrics = readMetrics(root, computed.length);
-      if (!metrics || metrics.innerHeight < 400) return;
-      if (computed.length > 0 && metrics.rowHeights.length !== computed.length) return;
-      const next = packProductPages(computed.length, metrics);
-      if (next[0]?.role === "short") {
-        next[0].padTo = Math.min(
-          next[0].padTo ?? computed.length,
-          ATPL_MIN_ROWS,
-        );
-      }
-      setPlan((current) => (plansEqual(current, next) ? current : next));
-    };
-
-    apply();
-    const fonts = document.fonts?.ready.then(apply);
-    const observer = new ResizeObserver(apply);
-    observer.observe(root);
-    const page = root.querySelector("[data-measure='page']");
-    if (page) observer.observe(page);
-    return () => {
-      observer.disconnect();
-      void fonts;
-    };
-  }, [data, computed.length]);
-
-  const pageCount = Math.max(plan.length, 1);
-
+  gstLabel,
+  summaryFill = 0,
+  page,
+  pageCount,
+  compareOverlay,
+}: {
+  plan: QuotePagePlan;
+  data: QuotationData;
+  annexures: ComputedAnnexure[];
+  summaryRows: SummaryRow[];
+  totals: ReturnType<typeof computeTotals>;
+  showFigures: boolean;
+  currency: QuotationCurrency;
+  logoSrc?: string;
+  gstLabel?: string;
+  summaryFill?: number;
+  page: number;
+  pageCount: number;
+  compareOverlay: boolean;
+}) {
+  const isLast = page === pageCount;
   return (
-    <div className="q-document">
-      <div ref={measureRef}>
-        <PaginationMeasure
-          data={data}
-          lines={computed}
-          totals={totals}
-          hasValues={hasValues}
-          gstLabel={gstLabel}
-          logoSrc={logoSrc}
+    <section
+      className={`print-page quotation-page page a4-page atpl-page page-${page}${
+        logoSrc === COMPANY.japanLogoSrc ? " atpl-page--japan" : ""
+      }`}
+    >
+      {compareOverlay ? (
+        <img
+          className="a4-page__overlay"
+          src="/template-atpl-reference.jpg"
+          alt=""
+          aria-hidden="true"
         />
+      ) : null}
+      <AtplHeader logoSrc={logoSrc} />
+      <div className="atpl-body">
+        <AtplTitle isoCode={logoSrc === COMPANY.japanLogoSrc ? undefined : data.isoCode} />
+        {plan.kind === "summary" ? (
+          <SummaryBody
+            plan={plan}
+            data={data}
+            summaryRows={summaryRows}
+            totals={totals}
+            showFigures={showFigures}
+            currency={currency}
+            gstLabel={gstLabel}
+            japan={logoSrc === COMPANY.japanLogoSrc}
+            fill={summaryFill}
+          />
+        ) : null}
+        {plan.kind === "detail" ? (
+          <>
+            <p className="atpl-continue">
+              Continuation of Quotation No. {data.quotationNumber || "—"}
+            </p>
+            {plan.blocks.map((block) => {
+              const annexure = annexures[block.annexureIndex];
+              if (!annexure) return null;
+              return (
+                <div key={`${annexure.id}-${block.lineStart}-${block.showSubtotal}`}>
+                  {block.continued ? (
+                    <p className="atpl-annex-continue">
+                      {continuation(annexure.code, annexure.description)}
+                    </p>
+                  ) : null}
+                  <AtplProductTable
+                    lines={annexure.lines.slice(block.lineStart, block.lineEnd)}
+                    currency={currency}
+                    heading={
+                      block.showHeading
+                        ? { code: annexure.code, description: annexure.description }
+                        : null
+                    }
+                    subtotal={
+                      block.showSubtotal
+                        ? {
+                            code: annexure.code,
+                            text: moneyText(annexure.subtotal, showFigures, currency),
+                          }
+                        : null
+                    }
+                  />
+                </div>
+              );
+            })}
+            {plan.gtcEnd > plan.gtcStart ? (
+              <AtplGeneralTerms
+                start={plan.gtcStart}
+                end={plan.gtcEnd}
+                showHeading={plan.showGtcHeading}
+              />
+            ) : null}
+          </>
+        ) : null}
+        {plan.kind === "gtc" ? (
+          <>
+            <p className="atpl-continue">
+              Continuation of Quotation No. {data.quotationNumber || "—"}
+            </p>
+            <AtplGeneralTerms
+              start={plan.gtcStart}
+              end={plan.gtcEnd}
+              showHeading={plan.showHeading}
+            />
+          </>
+        ) : null}
+        {isLast ? null : <p className="atpl-continued">Continued on next page</p>}
+        <div className="a4-page__spacer" />
       </div>
+      <AtplFooter page={page} pageCount={pageCount} {...japanContact(logoSrc)} />
+    </section>
+  );
+}
 
-      {plan.map((pagePlan, index) => (
-        <ProductPage
-          key={`${pagePlan.role}-${pagePlan.start}-${pagePlan.end}-${pagePlan.gtcStart ?? 0}-${index}`}
-          data={data}
-          lines={resolvePageLines(computed, pagePlan)}
-          role={pagePlan.role}
-          page={index + 1}
-          pageCount={pageCount}
-          totals={totals}
-          hasValues={hasValues}
-          gstLabel={gstLabel}
-          compareOverlay={compareOverlay}
-          gtcStart={pagePlan.gtcStart ?? 0}
-          gtcEnd={pagePlan.gtcEnd ?? 0}
-          showGtcHeading={pagePlan.showGtcHeading ?? false}
-          logoSrc={logoSrc}
-        />
-      ))}
-    </div>
+function SummaryBody({
+  plan,
+  data,
+  summaryRows,
+  totals,
+  showFigures,
+  currency,
+  gstLabel,
+  japan = false,
+  fill = 0,
+}: {
+  plan: Extract<QuotePagePlan, { kind: "summary" }>;
+  data: QuotationData;
+  summaryRows: SummaryRow[];
+  totals: ReturnType<typeof computeTotals>;
+  showFigures: boolean;
+  currency: QuotationCurrency;
+  gstLabel?: string;
+  japan?: boolean;
+  fill?: number;
+}) {
+  return (
+    <>
+      {plan.showIntro ? (
+        <>
+          <AtplCustomerMeta
+            customer={data.customer}
+            quotationNumber={data.quotationNumber}
+            revision={data.revision}
+            date={data.date}
+            reference={data.reference}
+            preparedBy={data.preparedBy}
+          />
+          <AtplIntro />
+        </>
+      ) : (
+        <p className="atpl-continue">
+          Continuation of Quotation No. {data.quotationNumber || "—"}
+        </p>
+      )}
+      <AnnexureSummaryTable
+        rows={summaryRows.slice(plan.rowStart, plan.rowEnd)}
+        currency={currency}
+        fill={plan.showTotals ? fill : 0}
+      />
+      {plan.showTotals ? (
+        <>
+          <TermsAndSummary
+            data={data}
+            totals={totals}
+            showFigures={showFigures}
+            currency={currency}
+            gstLabel={gstLabel}
+            japan={japan}
+          />
+          <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />
+        </>
+      ) : null}
+    </>
   );
 }

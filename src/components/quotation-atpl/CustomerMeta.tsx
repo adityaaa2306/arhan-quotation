@@ -20,7 +20,6 @@ function Panel({
     label: string;
     value: string;
     wrap?: boolean;
-    prepared?: { name: string; email: string };
   }[];
   tableClassName?: string;
   fillRest?: boolean;
@@ -36,37 +35,10 @@ function Panel({
         </colgroup>
         <tbody>
           {rows.map((row) => (
-            <tr
-              key={row.label}
-              className={
-                row.prepared
-                  ? "atpl-panel__prepared"
-                  : row.wrap
-                    ? "atpl-panel__wrap"
-                    : undefined
-              }
-            >
-              <th scope="row">
-                {row.prepared ? (
-                  <div className="atpl-prepared">
-                    <div className="atpl-prepared__label">{row.label}</div>
-                    <div className="atpl-prepared__sign" aria-hidden="true" />
-                  </div>
-                ) : (
-                  row.label
-                )}
-              </th>
+            <tr key={row.label} className={row.wrap ? "atpl-panel__wrap" : undefined}>
+              <th scope="row">{row.label}</th>
               <td className="atpl-panel__colon">:</td>
-              <td className="atpl-panel__value">
-                {row.prepared ? (
-                  <div className="atpl-prepared__who">
-                    <div>{row.prepared.name || "\u00a0"}</div>
-                    <div>{row.prepared.email}</div>
-                  </div>
-                ) : (
-                  row.value
-                )}
-              </td>
+              <td className="atpl-panel__value">{row.value}</td>
             </tr>
           ))}
           {fillRest ? (
@@ -80,6 +52,10 @@ function Panel({
       </table>
     </section>
   );
+}
+
+function preparedByValue(preparedBy: PreparedBy) {
+  return [preparedBy.name.trim(), preparedBy.phone.trim()].filter(Boolean).join("\n");
 }
 
 export function AtplCustomerMeta({
@@ -100,7 +76,6 @@ export function AtplCustomerMeta({
           { label: "Kind Attn.", value: customer.kindAttention },
           { label: "Designation", value: customer.designation },
           { label: "Email ID", value: customer.email },
-          { label: "Subject", value: customer.subject },
         ]}
       />
       <Panel
@@ -114,14 +89,25 @@ export function AtplCustomerMeta({
           { label: "Reference", value: reference, wrap: true },
           {
             label: "Prepared by",
-            value: "",
-            prepared: {
-              name: preparedBy.name.trim(),
-              email: preparedBy.email.trim(),
-            },
+            value: preparedByValue(preparedBy),
+            wrap: true,
           },
         ]}
       />
+      <table className="atpl-panel atpl-subject">
+        <colgroup>
+          <col className="atpl-panel__col-label" />
+          <col className="atpl-panel__col-colon" />
+          <col />
+        </colgroup>
+        <tbody>
+          <tr className="atpl-panel__wrap">
+            <th scope="row">Subject</th>
+            <td className="atpl-panel__colon">:</td>
+            <td className="atpl-panel__value">{customer.subject}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }

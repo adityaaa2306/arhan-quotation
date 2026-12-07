@@ -74,6 +74,8 @@ export default function App() {
             data={data}
             compareOverlay={params.has("compare")}
             logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
+            currency={template === "atpl-japan" ? "JPY" : "INR"}
+            partsTable={sampleKind === "short"}
           />
         ) : template === "modern" ? (
           <ModernDocument data={data} compareOverlay={params.has("compare")} />
@@ -196,11 +198,13 @@ export default function App() {
         <PreviewPane syncKey={`${mobilePreview}-${template}-${sampleKind}`}>
           {template === "atpl" || template === "atpl-japan" ? (
             <AtplDocument
-              key={`${template}-${sampleKind}`}
-              data={data}
-              compareOverlay={params.has("compare")}
-              logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
-            />
+            key={`${template}-${sampleKind}`}
+            data={data}
+            compareOverlay={params.has("compare")}
+            logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
+            currency={template === "atpl-japan" ? "JPY" : "INR"}
+            partsTable={sampleKind === "short"}
+          />
           ) : template === "modern" ? (
             <ModernDocument
               key={`modern-${sampleKind}`}
