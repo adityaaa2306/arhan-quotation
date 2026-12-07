@@ -170,16 +170,31 @@ function annexureSerial(code: string) {
   return String(index + 1);
 }
 
+const SUMMARY_TABLE_ROWS = 10;
+
+function padSummaryRows(rows: SummaryRow[]): SummaryRow[] {
+  if (rows.length >= SUMMARY_TABLE_ROWS) return rows;
+  return [
+    ...rows,
+    ...Array.from({ length: SUMMARY_TABLE_ROWS - rows.length }, (_, index) => ({
+      id: `summary-blank-${index}`,
+      code: "",
+      description: "",
+      quantity: "",
+      unitPrice: "",
+      totalPrice: "",
+    })),
+  ];
+}
+
 function AnnexureSummaryTable({
   rows,
   currency,
   measure = false,
-  fill = 0,
 }: {
   rows: SummaryRow[];
   currency: QuotationCurrency;
   measure?: boolean;
-  fill?: number;
 }) {
   return (
     <table
@@ -210,15 +225,6 @@ function AnnexureSummaryTable({
             <td className="center">{row.quantity}</td>
             <td className="money">{row.unitPrice}</td>
             <td className="money">{row.totalPrice}</td>
-          </tr>
-        ))}
-        {Array.from({ length: fill }, (_, index) => (
-          <tr key={`fill-${index}`} data-summary-fill="">
-            <td />
-            <td />
-            <td />
-            <td />
-            <td />
           </tr>
         ))}
       </tbody>
@@ -277,7 +283,6 @@ function AtplAnnexureDocument({
   const gstLabel =
     logoSrc === COMPANY.japanLogoSrc ? undefined : quotationGstLabel(data, computeLines(data));
   const measureRef = useRef<HTMLDivElement>(null);
-  const [summaryFill, setSummaryFill] = useState(0);
   const [plan, setPlan] = useState<QuotePagePlan[]>([
     { kind: "summary", rowStart: 0, rowEnd: annexures.length, showIntro: true, showTotals: true },
   ]);
@@ -304,7 +309,7 @@ function AtplAnnexureDocument({
     };
   }, [data, annexures.length]);
 
-  const summaryRows: SummaryRow[] = [
+  const summaryRows = padSummaryRows([
     {
       id: "quotation-summary",
       code: "",
@@ -321,23 +326,7 @@ function AtplAnnexureDocument({
       unitPrice: annexureUnitPrice(annexure, showFigures, currency),
       totalPrice: moneyText(annexure.subtotal, showFigures, currency),
     })),
-  ];
-
-  useLayoutEffect(() => {
-    const balance = document.querySelector(".q-document > section.a4-page .atpl-balance");
-    const page = balance?.closest("section.a4-page");
-    if (!(page instanceof HTMLElement)) return;
-    const spacer = page.querySelector(".a4-page__spacer");
-    const row = page.querySelector(".atpl-annex-summary tbody tr");
-    if (!(spacer instanceof HTMLElement) || !(row instanceof HTMLElement)) return;
-    const rowHeight = row.offsetHeight;
-    if (rowHeight < 1) return;
-    const fillers = page.querySelectorAll("[data-summary-fill]").length;
-    const reserved = 7 * (page.offsetWidth / 210);
-    const spare = spacer.offsetHeight + fillers * rowHeight;
-    const next = Math.max(0, Math.floor((spare - reserved) / rowHeight));
-    setSummaryFill((current) => (current === next ? current : next));
-  }, [plan, data, summaryRows]);
+  ]);
 
   return (
     <div className="q-document">
@@ -365,7 +354,6 @@ function AtplAnnexureDocument({
           currency={currency}
           logoSrc={logoSrc}
           gstLabel={gstLabel}
-          summaryFill={pagePlan.kind === "summary" && pagePlan.showTotals ? summaryFill : 0}
           page={index + 1}
           pageCount={plan.length}
           compareOverlay={compareOverlay && index === 0}
@@ -484,7 +472,6 @@ function QuoteSheet({
   currency,
   logoSrc,
   gstLabel,
-  summaryFill = 0,
   page,
   pageCount,
   compareOverlay,
@@ -498,7 +485,6 @@ function QuoteSheet({
   currency: QuotationCurrency;
   logoSrc?: string;
   gstLabel?: string;
-  summaryFill?: number;
   page: number;
   pageCount: number;
   compareOverlay: boolean;
@@ -520,6 +506,7 @@ function QuoteSheet({
       ) : null}
       <AtplHeader logoSrc={logoSrc} />
       <div className="atpl-body">
+        <div className="atpl-flow">
         <AtplTitle isoCode={logoSrc === COMPANY.japanLogoSrc ? undefined : data.isoCode} />
         {plan.kind === "summary" ? (
           <SummaryBody
@@ -531,7 +518,6 @@ function QuoteSheet({
             currency={currency}
             gstLabel={gstLabel}
             japan={logoSrc === COMPANY.japanLogoSrc}
-            fill={summaryFill}
           />
         ) : null}
         {plan.kind === "detail" ? (
@@ -590,6 +576,7 @@ function QuoteSheet({
             />
           </>
         ) : null}
+        </div>
         {isLast ? null : <p className="atpl-continued">Continued on next page</p>}
         <div className="a4-page__spacer" />
       </div>
@@ -617,7 +604,6 @@ function SummaryBody({
   currency: QuotationCurrency;
   gstLabel?: string;
   japan?: boolean;
-  fill?: number;
 }) {
   return (
     <>
@@ -641,7 +627,6 @@ function SummaryBody({
       <AnnexureSummaryTable
         rows={summaryRows.slice(plan.rowStart, plan.rowEnd)}
         currency={currency}
-        fill={plan.showTotals ? fill : 0}
       />
       {plan.showTotals ? (
         <>

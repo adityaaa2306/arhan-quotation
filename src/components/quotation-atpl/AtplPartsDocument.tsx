@@ -288,6 +288,7 @@ export function AtplPartsDocument({
             ) : null}
             <AtplHeader logoSrc={logoSrc} />
             <div className="atpl-body">
+              <div className="atpl-flow">
               <AtplTitle isoCode={japan ? undefined : data.isoCode} />
               {plan.kind === "lines" ? (
                 <>
@@ -336,6 +337,7 @@ export function AtplPartsDocument({
                   <AtplGeneralTerms start={plan.start} end={plan.end} showHeading={plan.showHeading} />
                 </>
               )}
+              </div>
               {isLast ? null : <p className="atpl-continued">Continued on next page</p>}
               <div className="a4-page__spacer" />
             </div>

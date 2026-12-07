@@ -22,8 +22,8 @@ const JAPAN_TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
   { key: "scopeOfSupply", label: "Scope of Supply" },
 ];
 
-const GRAND_PREFERRED_PT = 10;
-const GRAND_MIN_PT = 8;
+const GRAND_PREFERRED_PT = 11;
+const GRAND_MIN_PT = 9;
 
 type Props = {
   terms: CommercialTerms;
@@ -174,8 +174,8 @@ export function AtplCommercialSummary({
               <FitAmount
                 className="atpl-summary__value"
                 text={subTotal}
-                preferredPt={8}
-                minPt={6.5}
+                preferredPt={9}
+                minPt={7.5}
               />
             </div>
             <div className="atpl-summary__row">
@@ -184,8 +184,8 @@ export function AtplCommercialSummary({
               <FitAmount
                 className="atpl-summary__value"
                 text={freight}
-                preferredPt={8}
-                minPt={6.5}
+                preferredPt={9}
+                minPt={7.5}
               />
             </div>
             <div className="atpl-summary__row">
@@ -194,8 +194,8 @@ export function AtplCommercialSummary({
               <FitAmount
                 className="atpl-summary__value"
                 text={packing}
-                preferredPt={8}
-                minPt={6.5}
+                preferredPt={9}
+                minPt={7.5}
               />
             </div>
             {gstLabel ? (
@@ -205,8 +205,8 @@ export function AtplCommercialSummary({
                 <FitAmount
                   className="atpl-summary__value"
                   text={gst}
-                  preferredPt={8}
-                  minPt={6.5}
+                  preferredPt={9}
+                  minPt={7.5}
                 />
               </div>
             ) : null}

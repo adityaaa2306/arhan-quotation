@@ -89,8 +89,8 @@ export function AtplProductTable({
                   <FitAmount
                     className="atpl-table__part"
                     text={line.partNumber}
-                    preferredPt={7}
-                    minPt={4.5}
+                    preferredPt={8}
+                    minPt={5.5}
                   />
                 ) : (
                   dash
@@ -104,8 +104,8 @@ export function AtplProductTable({
                 <FitAmount
                   className="atpl-table__amount"
                   text={formatMoney(line.unitPrice, currency)}
-                  preferredPt={7.4}
-                  minPt={5}
+                  preferredPt={8.4}
+                  minPt={6}
                 />
               </td>
               <td className="center">{discountLabel(line.discount, blank)}</td>
@@ -113,16 +113,16 @@ export function AtplProductTable({
                 <FitAmount
                   className="atpl-table__amount"
                   text={formatMoney(line.discountedPrice, currency)}
-                  preferredPt={7.4}
-                  minPt={5}
+                  preferredPt={8.4}
+                  minPt={6}
                 />
               </td>
               <td className="money">
                 <FitAmount
                   className="atpl-table__amount"
                   text={formatMoney(amount === "gross" ? line.totalAmount : line.taxableValue, currency)}
-                  preferredPt={7.4}
-                  minPt={5}
+                  preferredPt={8.4}
+                  minPt={6}
                 />
               </td>
             </tr>
