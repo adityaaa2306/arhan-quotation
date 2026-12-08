@@ -170,7 +170,7 @@ function annexureSerial(code: string) {
   return String(index + 1);
 }
 
-const SUMMARY_TABLE_ROWS = 10;
+const SUMMARY_TABLE_ROWS = 11;
 
 function padSummaryRows(rows: SummaryRow[]): SummaryRow[] {
   if (rows.length >= SUMMARY_TABLE_ROWS) return rows;
@@ -385,7 +385,7 @@ function MeasureSheet({
   return (
     <div className="q-measure" aria-hidden="true">
       <section
-        className={`a4-page atpl-page${logoSrc === COMPANY.japanLogoSrc ? " atpl-page--japan" : ""}`}
+        className={`a4-page atpl-page atpl-page--long${logoSrc === COMPANY.japanLogoSrc ? " atpl-page--japan" : ""}`}
         data-measure="page"
       >
         <div className="atpl-measure-slot" data-measure="header">
@@ -492,7 +492,7 @@ function QuoteSheet({
   const isLast = page === pageCount;
   return (
     <section
-      className={`print-page quotation-page page a4-page atpl-page page-${page}${
+      className={`print-page quotation-page page a4-page atpl-page atpl-page--long page-${page}${
         logoSrc === COMPANY.japanLogoSrc ? " atpl-page--japan" : ""
       }`}
     >

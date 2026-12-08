@@ -321,35 +321,15 @@
 }
 
 .q-document > section.atpl-page > .atpl-body > .atpl-flow {
-  flex: 1 0 auto;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 1.8mm;
-}
-
-.q-document > section.atpl-page > .atpl-body > .atpl-flow:has(> .atpl-gblock) {
-  justify-content: space-between;
   gap: 0;
 }
 
 .q-document > section.atpl-page > .atpl-body > .atpl-flow > * {
-  flex-shrink: 0;
-}
-
-.q-document > section.atpl-page .atpl-flow > .atpl-gblock {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.q-document > section.atpl-page .atpl-gterms {
-  flex: 1 0 auto;
-  justify-content: space-between;
-}
-
-.q-document > section.atpl-page .atpl-gterms > li {
   flex-shrink: 0;
 }
 
@@ -571,7 +551,7 @@
 }
 
 .atpl-title {
-  margin: 0 0 1.8mm;
+  margin: 2.2mm 0 3.4mm;
   text-align: center;
 }
 
@@ -627,6 +607,19 @@
   margin-bottom: 0;
 }
 
+.atpl-page--long .atpl-intro {
+  margin: 1.8mm 0 3.6mm;
+}
+
+.atpl-page--long .atpl-annex-summary td {
+  height: 6.1mm;
+  min-height: 6.1mm;
+}
+
+.atpl-page--long .atpl-balance {
+  margin-top: 3.4mm;
+}
+
 .atpl-table {
   width: 100%;
   border-collapse: collapse;
@@ -650,10 +643,10 @@
   background: #c10d12;
   color: #fff;
   font-weight: 700;
-  font-size: 6.9pt;
+  font-size: 8pt;
   height: auto;
-  min-height: 6.4mm;
-  padding: 0.5mm 0.35mm;
+  min-height: 6.8mm;
+  padding: 0.7mm 0.4mm;
   border: 0.18mm solid #c10d12;
   text-align: center;
   vertical-align: middle;
@@ -723,7 +716,7 @@
 }
 .atpl-table td.desc {
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .atpl-annex-summary col.col-code { width: 16mm; }
@@ -771,11 +764,18 @@
 .atpl-balance .atpl-panel__col-term { width: 42mm; }
 .atpl-balance .atpl-panel__col-colon { width: 5mm; }
 
+.atpl-balance .atpl-panel--terms tr {
+  height: 6.6mm;
+}
+
+.atpl-balance .atpl-panel--terms tr.atpl-panel__scope {
+  height: auto;
+}
+
 .atpl-balance .atpl-panel--terms th,
 .atpl-balance .atpl-panel--terms td {
   height: auto;
-  min-height: 5.6mm;
-  padding: 0.85mm 1.4mm;
+  padding: 1.1mm 1.5mm;
   vertical-align: middle;
 }
 
@@ -801,9 +801,9 @@
 .atpl-balance .atpl-panel__scope th,
 .atpl-balance .atpl-panel__scope td {
   height: auto;
-  min-height: 5.6mm;
-  padding-top: 0.85mm;
-  padding-bottom: 0.85mm;
+  min-height: 6.6mm;
+  padding-top: 1.1mm;
+  padding-bottom: 1.1mm;
   vertical-align: middle;
 }
 
@@ -815,7 +815,8 @@
 .atpl-balance .atpl-summary__grand {
   align-items: center;
   column-gap: 1.2mm;
-  padding: 0.8mm 2mm;
+  min-height: 6.8mm;
+  padding: 1.1mm 2.1mm;
 }
 
 .atpl-balance .atpl-summary__label {
@@ -837,8 +838,12 @@
   text-align: right;
 }
 
+.atpl-balance .atpl-summary__grand {
+  font-size: 10pt;
+}
+
 .atpl-balance .atpl-summary__grand-value {
-  font-size: 11pt;
+  font-size: 13.5pt;
 }
 
 .atpl-balance .atpl-summary__words {
@@ -852,11 +857,51 @@
 }
 
 .atpl-balance .atpl-summary__grand {
-  padding: 1.15mm 2.4mm;
+  min-height: 7.5mm;
+  padding: 1.4mm 2.4mm;
 }
 
 .atpl-balance .atpl-summary__grand--stack .atpl-summary__grand-value {
   text-align: right;
+}
+
+.atpl-page--short .atpl-table th {
+  font-size: 6.9pt;
+  min-height: 6.4mm;
+  padding: 0.5mm 0.35mm;
+}
+
+.atpl-page--short .atpl-balance .atpl-panel--terms tr,
+.atpl-page--short .atpl-balance .atpl-panel--terms tr.atpl-panel__scope {
+  height: auto;
+}
+
+.atpl-page--short .atpl-balance .atpl-panel--terms th,
+.atpl-page--short .atpl-balance .atpl-panel--terms td {
+  min-height: 5.6mm;
+  padding: 0.85mm 1.4mm;
+}
+
+.atpl-page--short .atpl-balance .atpl-panel__scope th,
+.atpl-page--short .atpl-balance .atpl-panel__scope td {
+  min-height: 5.6mm;
+  padding-top: 0.85mm;
+  padding-bottom: 0.85mm;
+}
+
+.atpl-page--short .atpl-balance .atpl-summary__row {
+  min-height: 6mm;
+  padding: 0.8mm 2mm;
+}
+
+.atpl-page--short .atpl-balance .atpl-summary__grand {
+  min-height: 7.4mm;
+  padding: 1.15mm 2.4mm;
+  font-size: 8.2pt;
+}
+
+.atpl-page--short .atpl-balance .atpl-summary__grand-value {
+  font-size: 11pt;
 }
 
 .atpl-annex-head td {
@@ -1067,9 +1112,9 @@
 .atpl-signoff {
   display: flex;
   flex-direction: column;
-  gap: 1.1mm;
+  gap: 1.8mm;
   width: 100%;
-  margin: 0.8mm 0 0;
+  margin: 2.4mm 0 0;
   font-size: 8.2pt;
   line-height: 1.15;
 }
@@ -1082,21 +1127,27 @@
 .atpl-signoff__remarks .atpl-signoff__value {
   min-height: 0;
   border-bottom: none;
+  white-space: normal;
 }
 
 .atpl-signoff__row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5mm;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6mm;
   width: 100%;
 }
 
 .atpl-signoff__item {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: 1mm;
-  align-items: end;
+  display: flex;
+  align-items: baseline;
+  gap: 1.2mm;
   min-width: 0;
+}
+
+.atpl-signoff__item--line {
+  flex: 1 1 36mm;
+  max-width: 52mm;
 }
 
 .atpl-signoff__label {
@@ -1108,17 +1159,17 @@
   text-align: center;
 }
 
-.atpl-signoff__value,
-.atpl-signoff__line {
+.atpl-signoff__value {
   min-width: 0;
-  min-height: 4mm;
-  border-bottom: 0.2mm solid #c4c4c4;
   font-weight: 300;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .atpl-signoff__line {
-  border-bottom-color: #222;
+  flex: 1 1 auto;
+  min-width: 16mm;
+  border-bottom: 0.25mm solid #222;
+  transform: translateY(-0.4mm);
 }
 
 .atpl-kv {
@@ -1163,17 +1214,17 @@
 }
 
 .atpl-continued {
-  margin: 2.8mm 0 0;
+  margin: 3mm 0 0;
 }
 
 .atpl-gblock {
-  margin-top: 1.2mm;
+  margin-top: 2.8mm;
 }
 
 .atpl-gtitle {
-  margin: 0 0 1.2mm;
+  margin: 0 0 2.6mm;
   color: #c10d12;
-  font-size: 8.5pt;
+  font-size: 9.5pt;
   font-weight: 700;
   letter-spacing: 0.2px;
 }
@@ -1184,10 +1235,10 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 1.1mm;
-  font-size: 8.7pt;
+  gap: 4.6mm;
+  font-size: 9.7pt;
   text-align: justify;
-  line-height: 1.28;
+  line-height: 1.35;
 }
 
 .atpl-gterms strong {

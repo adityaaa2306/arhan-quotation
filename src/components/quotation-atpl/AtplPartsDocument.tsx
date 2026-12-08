@@ -214,7 +214,7 @@ export function AtplPartsDocument({
     };
   }, [data, lines.length]);
 
-  const pageClass = `a4-page atpl-page${japan ? " atpl-page--japan" : ""}`;
+  const pageClass = `a4-page atpl-page${japan ? " atpl-page--japan" : " atpl-page--short"}`;
 
   return (
     <div className="q-document">
@@ -252,6 +252,7 @@ export function AtplPartsDocument({
                   hasValues={showFigures}
                   currency={currency}
                   gstLabel={gstLabel}
+                  largeGrand={japan}
                 />
               </div>
             </div>
@@ -323,6 +324,7 @@ export function AtplPartsDocument({
                           hasValues={showFigures}
                           currency={currency}
                           gstLabel={gstLabel}
+                          largeGrand={japan}
                         />
                       </div>
                       <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />

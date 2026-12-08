@@ -50,7 +50,7 @@ function SignField({
   line?: boolean;
 }) {
   return (
-    <div className="atpl-signoff__item">
+    <div className={`atpl-signoff__item${line ? " atpl-signoff__item--line" : ""}`}>
       <span className="atpl-signoff__label">{label}</span>
       <span className="atpl-signoff__colon">:</span>
       {line ? <span className="atpl-signoff__line" /> : <span className="atpl-signoff__value">{value}</span>}

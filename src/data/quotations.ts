@@ -171,7 +171,7 @@ export const sampleQuotation = (): QuotationData => ({
     scopeOfSupply:
       "Supply only; installation and commissioning are not in scope.",
   },
-  remarks: "Prices are ex-works Pune.",
+  remarks: "",
   isoCode: "ISO: F-PUR-03",
 });
 
@@ -214,8 +214,7 @@ export const sampleLongQuotation = (): QuotationData => ({
     scopeOfSupply:
       "Supply only; installation and commissioning are not in scope.",
   },
-  remarks:
-    "Prices are ex-works Pune. Spares are imported against confirmed PO.",
+  remarks: "",
   isoCode: "ISO: F-PUR-03",
 });
 

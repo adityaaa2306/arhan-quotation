@@ -22,8 +22,8 @@ const JAPAN_TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
   { key: "scopeOfSupply", label: "Scope of Supply" },
 ];
 
-const GRAND_PREFERRED_PT = 11;
-const GRAND_MIN_PT = 9;
+const GRAND_PREFERRED_PT = 13;
+const GRAND_MIN_PT = 11;
 
 type Props = {
   terms: CommercialTerms;
@@ -44,10 +44,18 @@ function amountColumnWidth(row: HTMLElement) {
   return Math.max(0, row.clientWidth - pad - labelW - colonW - gap * 2);
 }
 
-function GrandTotalRow({ text }: { text: string }) {
+function GrandTotalRow({
+  text,
+  preferredPt,
+  minPt,
+}: {
+  text: string;
+  preferredPt: number;
+  minPt: number;
+}) {
   const rowRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
-  const [fontPt, setFontPt] = useState(GRAND_PREFERRED_PT);
+  const [fontPt, setFontPt] = useState(preferredPt);
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -56,7 +64,7 @@ function GrandTotalRow({ text }: { text: string }) {
 
     const fit = () => {
       if (!text || row.clientWidth < 2) {
-        setFontPt(GRAND_PREFERRED_PT);
+        setFontPt(preferredPt);
         return;
       }
 
@@ -75,8 +83,8 @@ function GrandTotalRow({ text }: { text: string }) {
       const inline = fitPtForWidth(
         measure,
         oneLine,
-        GRAND_PREFERRED_PT,
-        GRAND_MIN_PT,
+        preferredPt,
+        minPt,
       );
       setFontPt(inline.size);
     };
@@ -85,7 +93,7 @@ function GrandTotalRow({ text }: { text: string }) {
     const observer = new ResizeObserver(fit);
     observer.observe(row);
     return () => observer.disconnect();
-  }, [text]);
+  }, [text, preferredPt, minPt]);
 
   return (
     <div ref={rowRef} className="atpl-summary__grand">
@@ -149,11 +157,13 @@ export function AtplCommercialSummary({
   hasValues,
   currency = "INR",
   gstLabel,
+  largeGrand = true,
 }: {
   totals: QuotationTotals;
   hasValues: boolean;
   currency?: QuotationCurrency;
   gstLabel?: string;
+  largeGrand?: boolean;
 }) {
   const subTotal = hasValues ? formatMoney(totals.subTotal, currency) : "";
   const freight = hasValues ? formatMoney(totals.freightAmount, currency) : "";
@@ -210,7 +220,11 @@ export function AtplCommercialSummary({
                 />
               </div>
             ) : null}
-            <GrandTotalRow text={grandTotal} />
+            <GrandTotalRow
+              text={grandTotal}
+              preferredPt={largeGrand ? GRAND_PREFERRED_PT : 11}
+              minPt={largeGrand ? GRAND_MIN_PT : 9}
+            />
           </div>
           <div className="atpl-summary__words">
             <span className="atpl-summary__words-label">Amount In Words</span>

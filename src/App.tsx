@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { AtplDocument } from "./components/quotation-atpl/AtplDocument";
-import { GreySlider } from "./components/builder/GreySlider";
 import { PreviewPane } from "./components/builder/PreviewPane";
 import { QuotationForm } from "./components/builder/QuotationForm";
-import { QuotationDocument } from "./components/quotation/QuotationDocument";
-import { ModernDocument } from "./components/quotation-modern/ModernDocument";
 import { COMPANY } from "./data/company";
-import { applyQuotationGrey, loadSavedGrey, saveGrey } from "./data/greys";
 import { blankQuotation, sampleLongQuotation, sampleQuotation } from "./data/quotations";
 import type { QuotationData } from "./types/quotation";
 
@@ -28,29 +24,11 @@ export default function App() {
         ? "short"
         : "blank",
   );
-  const [template, setTemplate] = useState<
-    "classic" | "modern" | "atpl" | "atpl-japan"
-  >(
-    params.get("template") === "classic"
-      ? "classic"
-      : params.get("template") === "atpl"
-        ? "atpl"
-        : params.get("template") === "atpl-japan"
-          ? "atpl-japan"
-          : "modern",
+  const [template, setTemplate] = useState<"atpl" | "atpl-japan">(
+    params.get("template") === "atpl-japan" ? "atpl-japan" : "atpl",
   );
   const [mobilePreview, setMobilePreview] = useState(false);
-  const [grey, setGrey] = useState(() => {
-    const saved = loadSavedGrey();
-    applyQuotationGrey(saved.hex);
-    return saved;
-  });
   const sheetOnly = params.has("sheet");
-
-  useEffect(() => {
-    applyQuotationGrey(grey.hex);
-    saveGrey(grey.position, grey.hex);
-  }, [grey]);
 
   useEffect(() => {
     const media = window.matchMedia(MOBILE_QUERY);
@@ -69,19 +47,13 @@ export default function App() {
   if (sheetOnly) {
     return (
       <div className="sheet-only">
-        {template === "atpl" || template === "atpl-japan" ? (
-          <AtplDocument
-            data={data}
-            compareOverlay={params.has("compare")}
-            logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
-            currency={template === "atpl-japan" ? "JPY" : "INR"}
-            partsTable={sampleKind === "short"}
-          />
-        ) : template === "modern" ? (
-          <ModernDocument data={data} compareOverlay={params.has("compare")} />
-        ) : (
-          <QuotationDocument data={data} />
-        )}
+        <AtplDocument
+          data={data}
+          compareOverlay={params.has("compare")}
+          logoSrc={template === "atpl-japan" ? COMPANY.japanLogoSrc : undefined}
+          currency={template === "atpl-japan" ? "JPY" : "INR"}
+          partsTable={sampleKind === "short"}
+        />
       </div>
     );
   }
@@ -112,24 +84,10 @@ export default function App() {
         <div className="builder-pane__actions">
           <button
             type="button"
-            className={`btn${template === "classic" ? " btn--primary" : ""}`}
-            onClick={() => setTemplate("classic")}
-          >
-            Classic template
-          </button>
-          <button
-            type="button"
-            className={`btn${template === "modern" ? " btn--primary" : ""}`}
-            onClick={() => setTemplate("modern")}
-          >
-            Modern template
-          </button>
-          <button
-            type="button"
             className={`btn${template === "atpl" ? " btn--primary" : ""}`}
             onClick={() => setTemplate("atpl")}
           >
-            ATPL template
+            ATPL India
           </button>
           <button
             type="button"
@@ -170,12 +128,6 @@ export default function App() {
           </button>
         </div>
 
-        <GreySlider
-          position={grey.position}
-          hex={grey.hex}
-          onChange={(position, hex) => setGrey({ position, hex })}
-        />
-
         <QuotationForm data={data} onChange={setData} />
       </aside>
 
@@ -196,8 +148,7 @@ export default function App() {
           </div>
         </div>
         <PreviewPane syncKey={`${mobilePreview}-${template}-${sampleKind}`}>
-          {template === "atpl" || template === "atpl-japan" ? (
-            <AtplDocument
+          <AtplDocument
             key={`${template}-${sampleKind}`}
             data={data}
             compareOverlay={params.has("compare")}
@@ -205,15 +156,6 @@ export default function App() {
             currency={template === "atpl-japan" ? "JPY" : "INR"}
             partsTable={sampleKind === "short"}
           />
-          ) : template === "modern" ? (
-            <ModernDocument
-              key={`modern-${sampleKind}`}
-              data={data}
-              compareOverlay={params.has("compare")}
-            />
-          ) : (
-            <QuotationDocument key={`classic-${sampleKind}`} data={data} />
-          )}
         </PreviewPane>
       </main>
     </div>
