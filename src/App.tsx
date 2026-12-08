@@ -3,6 +3,7 @@ import { AtplDocument } from "./components/quotation-atpl/AtplDocument";
 import { PreviewPane } from "./components/builder/PreviewPane";
 import { QuotationForm } from "./components/builder/QuotationForm";
 import { COMPANY } from "./data/company";
+import { withRegionTerms } from "./data/commercialTerms";
 import { blankQuotation, sampleLongQuotation, sampleQuotation } from "./data/quotations";
 import type { QuotationData } from "./types/quotation";
 
@@ -10,13 +11,16 @@ const MOBILE_QUERY = "(max-width: 860px)";
 
 export default function App() {
   const params = new URLSearchParams(window.location.search);
-  const [data, setData] = useState<QuotationData>(() =>
-    params.get("sample") === "long"
-      ? sampleLongQuotation()
-      : params.has("sample")
-        ? sampleQuotation()
-        : blankQuotation(),
-  );
+  const [data, setData] = useState<QuotationData>(() => {
+    const japan = params.get("template") === "atpl-japan";
+    const base =
+      params.get("sample") === "long"
+        ? sampleLongQuotation()
+        : params.has("sample")
+          ? sampleQuotation()
+          : blankQuotation();
+    return withRegionTerms(base, japan);
+  });
   const [sampleKind, setSampleKind] = useState<"blank" | "short" | "long">(
     params.get("sample") === "long"
       ? "long"
@@ -85,14 +89,20 @@ export default function App() {
           <button
             type="button"
             className={`btn${template === "atpl" ? " btn--primary" : ""}`}
-            onClick={() => setTemplate("atpl")}
+            onClick={() => {
+              setTemplate("atpl");
+              setData((current) => withRegionTerms(current, false));
+            }}
           >
             ATPL India
           </button>
           <button
             type="button"
             className={`btn${template === "atpl-japan" ? " btn--primary" : ""}`}
-            onClick={() => setTemplate("atpl-japan")}
+            onClick={() => {
+              setTemplate("atpl-japan");
+              setData((current) => withRegionTerms(current, true));
+            }}
           >
             ATPL Japan
           </button>
@@ -101,7 +111,7 @@ export default function App() {
             className={`btn${sampleKind === "blank" ? " btn--primary" : ""}`}
             onClick={() => {
               setSampleKind("blank");
-              setData(blankQuotation());
+              setData(withRegionTerms(blankQuotation(), template === "atpl-japan"));
             }}
           >
             Blank template
@@ -111,7 +121,7 @@ export default function App() {
             className={`btn${sampleKind === "short" ? " btn--primary" : ""}`}
             onClick={() => {
               setSampleKind("short");
-              setData(sampleQuotation());
+              setData(withRegionTerms(sampleQuotation(), template === "atpl-japan"));
             }}
           >
             Short
@@ -121,14 +131,14 @@ export default function App() {
             className={`btn${sampleKind === "long" ? " btn--primary" : ""}`}
             onClick={() => {
               setSampleKind("long");
-              setData(sampleLongQuotation());
+              setData(withRegionTerms(sampleLongQuotation(), template === "atpl-japan"));
             }}
           >
             Long
           </button>
         </div>
 
-        <QuotationForm data={data} onChange={setData} />
+        <QuotationForm data={data} japan={template === "atpl-japan"} onChange={setData} />
       </aside>
 
       <main className="preview-wrap">

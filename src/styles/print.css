@@ -107,7 +107,15 @@
     page-break-before: always !important;
   }
 
-  .atpl-footer,
+  html.print-mobile .print-page,
+  html.print-mobile .quotation-page,
+  html.print-mobile .page,
+  html.print-mobile .a4-page {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .atpl-foot,
   .qm-footer {
     position: absolute !important;
     left: 0 !important;
@@ -118,8 +126,14 @@
     flex-shrink: 0;
   }
 
+  .a4-page:has(.atpl-gterms) {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    overflow: hidden !important;
+  }
+
   .atpl-body {
-    padding-bottom: 8.8mm !important;
+    padding-bottom: 16mm !important;
   }
 
   .qm-body {

@@ -13,9 +13,7 @@ export function AtplHeader({ logoSrc = COMPANY.logoSrc }: { logoSrc?: string }) 
           <div className="atpl-banner__logo">
             <img src={logoSrc} alt="" />
           </div>
-          {japan ? (
-            <p className="atpl-banner__mono">Total Japanese MONOZUKURI Solutions</p>
-          ) : null}
+          <p className="atpl-banner__mono">Total Japanese MONOZUKURI Solutions</p>
         </div>
         <div className="atpl-banner__copy">
           <div className="atpl-banner__text">

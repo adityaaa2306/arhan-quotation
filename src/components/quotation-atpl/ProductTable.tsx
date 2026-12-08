@@ -1,6 +1,5 @@
 import type { ComputedLine } from "../../types/quotation";
 import { formatMoney, type QuotationCurrency } from "../../utils/money";
-import { FitAmount } from "./FitAmount";
 
 type Props = {
   lines: ComputedLine[];
@@ -10,6 +9,8 @@ type Props = {
   subtotal?: { code: string; text: string } | null;
   measureIndex?: number;
   amount?: "taxable" | "gross";
+  /** Shown for every row only when the quotation has at least one discount. */
+  showDiscount?: boolean;
   measure?: boolean;
 };
 
@@ -32,12 +33,13 @@ export function AtplProductTable({
   subtotal = null,
   measureIndex,
   amount = "taxable",
+  showDiscount = false,
   measure = false,
 }: Props) {
-  const trail = 9;
+  const trail = showDiscount ? 9 : 8;
   return (
     <table
-      className="atpl-table"
+      className={`atpl-table${showDiscount ? "" : " atpl-table--no-discount"}`}
       data-measure={measure ? "parts-table" : undefined}
     >
       <colgroup>
@@ -48,22 +50,22 @@ export function AtplProductTable({
         <col className="col-hsn" />
         <col className="col-qty" />
         <col className="col-price" />
-        <col className="col-discount" />
+        {showDiscount ? <col className="col-discount" /> : null}
         <col className="col-discounted" />
         <col className="col-total" />
       </colgroup>
       <thead>
         <tr>
-          <th>Sr.</th>
-          <th>Part No.</th>
-          <th>Model / Description</th>
-          <th>Make</th>
-          <th>HSN / SAC</th>
-          <th>Qty</th>
-          <th>List Price</th>
-          <th>Discount</th>
-          <th>Discounted<br />Price ({currency})</th>
-          <th>Total Amount</th>
+          <th className="atpl-th-fit">Sr.</th>
+          <th className="atpl-th-fit">Part No.</th>
+          <th className="desc atpl-th-fit">Model / Description</th>
+          <th className="atpl-th-fit">Make</th>
+          <th className="atpl-th-fit">HSN / SAC</th>
+          <th className="atpl-th-fit">Qty</th>
+          <th className="atpl-th-fit">List Price</th>
+          {showDiscount ? <th className="atpl-th-fit">Disc.</th> : null}
+          <th className="atpl-th-fit">Disc. Price ({currency})</th>
+          <th className="atpl-th-fit">Total Amount</th>
         </tr>
       </thead>
       <tbody>
@@ -84,46 +86,18 @@ export function AtplProductTable({
           return (
             <tr key={line.id} data-q-row="item" data-annex-line={measureIndex}>
               <td className="center">{line.sr}</td>
-              <td className="center part">
-                {line.partNumber ? (
-                  <FitAmount
-                    className="atpl-table__part"
-                    text={line.partNumber}
-                    preferredPt={8}
-                    minPt={5.5}
-                  />
-                ) : (
-                  dash
-                )}
-              </td>
+              <td className="center part">{line.partNumber || dash}</td>
               <td className="desc">{line.description}</td>
-              <td className="center">{cell(line.make, dash)}</td>
-              <td className="center">{cell(line.hsn, dash)}</td>
-              <td className="center">{cell(line.quantity, dash)}</td>
-              <td className="money">
-                <FitAmount
-                  className="atpl-table__amount"
-                  text={formatMoney(line.unitPrice, currency)}
-                  preferredPt={8.4}
-                  minPt={6}
-                />
-              </td>
-              <td className="center">{discountLabel(line.discount, blank)}</td>
-              <td className="money">
-                <FitAmount
-                  className="atpl-table__amount"
-                  text={formatMoney(line.discountedPrice, currency)}
-                  preferredPt={8.4}
-                  minPt={6}
-                />
-              </td>
-              <td className="money">
-                <FitAmount
-                  className="atpl-table__amount"
-                  text={formatMoney(amount === "gross" ? line.totalAmount : line.taxableValue, currency)}
-                  preferredPt={8.4}
-                  minPt={6}
-                />
+              <td className="center atpl-td-fit">{cell(line.make, dash)}</td>
+              <td className="center atpl-td-fit">{cell(line.hsn, dash)}</td>
+              <td className="center atpl-td-fit">{cell(line.quantity, dash)}</td>
+              <td className="money atpl-td-fit">{formatMoney(line.unitPrice, currency)}</td>
+              {showDiscount ? (
+                <td className="center atpl-td-fit">{discountLabel(line.discount, blank)}</td>
+              ) : null}
+              <td className="money atpl-td-fit">{formatMoney(line.discountedPrice, currency)}</td>
+              <td className="money atpl-td-fit">
+                {formatMoney(amount === "gross" ? line.totalAmount : line.taxableValue, currency)}
               </td>
             </tr>
           );
@@ -139,13 +113,13 @@ export function AtplProductTable({
             <td className="center">&nbsp;</td>
             <td className="center part">&nbsp;</td>
             <td className="desc">&nbsp;</td>
-            <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
-            <td className="center">&nbsp;</td>
-            <td className="money">&nbsp;</td>
-            <td className="center">&nbsp;</td>
-            <td className="money">&nbsp;</td>
-            <td className="money">&nbsp;</td>
+            <td className="center atpl-td-fit">&nbsp;</td>
+            <td className="center atpl-td-fit">&nbsp;</td>
+            <td className="center atpl-td-fit">&nbsp;</td>
+            <td className="money atpl-td-fit">&nbsp;</td>
+            {showDiscount ? <td className="center atpl-td-fit">&nbsp;</td> : null}
+            <td className="money atpl-td-fit">&nbsp;</td>
+            <td className="money atpl-td-fit">&nbsp;</td>
           </tr>
         ) : null}
       </tbody>

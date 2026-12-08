@@ -1,33 +1,43 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { paymentTermsText } from "../../data/commercialTerms";
 import type { CommercialTerms, QuotationTotals } from "../../types/quotation";
 import { amountInWords, formatMoney, type QuotationCurrency } from "../../utils/money";
 import { FitAmount, fitPtForWidth } from "./FitAmount";
 
-const INDIA_TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
-  { key: "priceBasis", label: "Prices" },
-  { key: "tax", label: "Tax" },
-  { key: "paymentTerms", label: "Payment Terms" },
-  { key: "deliverySchedule", label: "Delivery Schedule" },
-  { key: "packingForwarding", label: "Packaging" },
-  { key: "freightInsurance", label: "Freight (2%)" },
-  { key: "warranty", label: "Warranty" },
-];
+type TermRow = { label: string; value: string; wrap?: boolean };
 
-const JAPAN_TERM_ROWS: { key: keyof CommercialTerms; label: string }[] = [
-  { key: "deliverySchedule", label: "Delivery Schedule" },
-  { key: "paymentTerms", label: "Payment Terms" },
-  { key: "freightInsurance", label: "Freight" },
-  { key: "packingForwarding", label: "Packaging" },
-  { key: "validity", label: "Validity" },
-  { key: "scopeOfSupply", label: "Scope of Supply" },
-];
+function termRows(terms: CommercialTerms, japan: boolean, bankChargeText: string): TermRow[] {
+  const payment = { label: "Payment Terms", value: paymentTermsText(terms), wrap: true };
+  const packing = { label: "Packing", value: terms.packingForwarding };
+  const freight = { label: "Freight", value: terms.freightInsurance };
+  const delivery = { label: "Delivery", value: terms.deliverySchedule, wrap: true };
+  if (japan) {
+    return [
+      { label: "Prices", value: terms.priceBasis },
+      payment,
+      packing,
+      freight,
+      delivery,
+      { label: "Bank Charges", value: bankChargeText },
+    ];
+  }
+  return [
+    { label: "Prices", value: terms.priceBasis },
+    { label: "Tax", value: terms.tax, wrap: true },
+    payment,
+    packing,
+    freight,
+    delivery,
+  ];
+}
 
-const GRAND_PREFERRED_PT = 13;
-const GRAND_MIN_PT = 11;
+const GRAND_PREFERRED_PT = 15;
+const GRAND_MIN_PT = 12;
 
 type Props = {
   terms: CommercialTerms;
   japan?: boolean;
+  bankChargeText?: string;
 };
 
 function amountColumnWidth(row: HTMLElement) {
@@ -116,8 +126,8 @@ function GrandTotalRow({
   );
 }
 
-export function AtplTermsSummary({ terms, japan = false }: Props) {
-  const rows = japan ? JAPAN_TERM_ROWS : INDIA_TERM_ROWS;
+export function AtplTermsSummary({ terms, japan = false, bankChargeText = "" }: Props) {
+  const rows = termRows(terms, japan, bankChargeText);
   return (
     <div className="atpl-lower">
       <section className="atpl-block">
@@ -132,21 +142,23 @@ export function AtplTermsSummary({ terms, japan = false }: Props) {
           </colgroup>
           <tbody>
             {rows.map((row, index) => (
-              <tr
-                key={row.key}
-                className={
-                  japan && index === rows.length - 1 ? "atpl-panel__scope" : undefined
-                }
-              >
+              <tr key={row.label} className={row.wrap ? "atpl-panel__wrap" : undefined}>
                 <th scope="row">
                   {index + 1}. {row.label}
                 </th>
                 <td className="atpl-panel__colon">:</td>
-                <td className="atpl-panel__value">{terms[row.key]}</td>
+                <td className="atpl-panel__value">{row.value}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        <p className="atpl-thanks">
+          Thanking you with warm regards,
+          <br />
+          <strong>
+            {japan ? "Arhan Japan Kabushiki Kaisha" : "Arhan Technologies Pvt. Ltd."}
+          </strong>
+        </p>
       </section>
     </div>
   );
@@ -158,16 +170,21 @@ export function AtplCommercialSummary({
   currency = "INR",
   gstLabel,
   largeGrand = true,
+  freightLabel = "Freight & Insurance",
+  showBankCharges = false,
 }: {
   totals: QuotationTotals;
   hasValues: boolean;
   currency?: QuotationCurrency;
   gstLabel?: string;
   largeGrand?: boolean;
+  freightLabel?: string;
+  showBankCharges?: boolean;
 }) {
   const subTotal = hasValues ? formatMoney(totals.subTotal, currency) : "";
   const freight = hasValues ? formatMoney(totals.freightAmount, currency) : "";
   const packing = hasValues ? formatMoney(totals.packingAmount, currency) : "";
+  const bankCharges = hasValues ? formatMoney(totals.bankCharges, currency) : "";
   const gst = hasValues ? formatMoney(totals.gstAmount, currency) : "";
   const grandTotal = hasValues ? formatMoney(totals.grandTotal, currency) : "";
   const words = hasValues ? amountInWords(totals.grandTotal, currency) : "";
@@ -184,18 +201,18 @@ export function AtplCommercialSummary({
               <FitAmount
                 className="atpl-summary__value"
                 text={subTotal}
-                preferredPt={9}
-                minPt={7.5}
+                preferredPt={10}
+                minPt={8}
               />
             </div>
             <div className="atpl-summary__row">
-              <span className="atpl-summary__label">Freight &amp; Insurance</span>
+              <span className="atpl-summary__label">{freightLabel}</span>
               <span className="atpl-summary__colon">:</span>
               <FitAmount
                 className="atpl-summary__value"
                 text={freight}
-                preferredPt={9}
-                minPt={7.5}
+                preferredPt={10}
+                minPt={8}
               />
             </div>
             <div className="atpl-summary__row">
@@ -204,10 +221,22 @@ export function AtplCommercialSummary({
               <FitAmount
                 className="atpl-summary__value"
                 text={packing}
-                preferredPt={9}
-                minPt={7.5}
+                preferredPt={10}
+                minPt={8}
               />
             </div>
+            {showBankCharges ? (
+              <div className="atpl-summary__row">
+                <span className="atpl-summary__label">Bank Charges</span>
+                <span className="atpl-summary__colon">:</span>
+                <FitAmount
+                  className="atpl-summary__value"
+                  text={bankCharges}
+                  preferredPt={10}
+                  minPt={8}
+                />
+              </div>
+            ) : null}
             {gstLabel ? (
               <div className="atpl-summary__row">
                 <span className="atpl-summary__label">{gstLabel}</span>
@@ -215,15 +244,15 @@ export function AtplCommercialSummary({
                 <FitAmount
                   className="atpl-summary__value"
                   text={gst}
-                  preferredPt={9}
-                  minPt={7.5}
+                  preferredPt={10}
+                  minPt={8}
                 />
               </div>
             ) : null}
             <GrandTotalRow
               text={grandTotal}
-              preferredPt={largeGrand ? GRAND_PREFERRED_PT : 11}
-              minPt={largeGrand ? GRAND_MIN_PT : 9}
+              preferredPt={largeGrand ? GRAND_PREFERRED_PT : 12.5}
+              minPt={largeGrand ? GRAND_MIN_PT : 10.5}
             />
           </div>
           <div className="atpl-summary__words">

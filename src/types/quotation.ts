@@ -16,6 +16,7 @@ export type Customer = {
   kindAttention: string;
   designation: string;
   email: string;
+  phone: string;
   subject: string;
 };
 
@@ -29,6 +30,8 @@ export type CommercialTerms = {
   warranty: string;
   validity: string;
   scopeOfSupply: string;
+  /** Used when India payment terms are Custom / Manual. */
+  paymentTermsCustom: string;
 };
 
 export type PreparedBy = {
@@ -72,6 +75,7 @@ export type QuotationTotals = {
   freightAmount: number;
   packingAmount: number;
   gstAmount: number;
+  bankCharges: number;
   roundOff: number;
   grandTotal: number;
 };

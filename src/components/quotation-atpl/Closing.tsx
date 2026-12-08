@@ -1,4 +1,4 @@
-import type { PreparedBy, QuotationData } from "../../types/quotation";
+import type { QuotationData } from "../../types/quotation";
 
 type Props = {
   data: QuotationData;
@@ -58,26 +58,13 @@ function SignField({
   );
 }
 
-export function AtplSignOff({
-  preparedBy,
-  remarks = "",
-}: {
-  preparedBy: PreparedBy;
-  remarks?: string;
-}) {
+export function AtplSignOff({ remarks = "" }: { remarks?: string }) {
   const note = atplRemarks(remarks);
+  if (!note) return null;
   return (
     <div className="atpl-signoff">
-      {note ? (
-        <div className="atpl-signoff__remarks">
-          <SignField label="Remarks" value={note} />
-        </div>
-      ) : null}
-      <div className="atpl-signoff__row">
-        <SignField label="Signature" line />
-        <SignField label="Name" value={preparedBy.name} />
-        <SignField label="Phone" value={preparedBy.phone} />
-        <SignField label="Email ID" value={preparedBy.email} />
+      <div className="atpl-signoff__remarks">
+        <SignField label="Remarks" value={note} />
       </div>
     </div>
   );

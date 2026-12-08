@@ -1,8 +1,15 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { COMPANY } from "../../data/company";
 import type { QuotationData } from "../../types/quotation";
-import { type QuotationCurrency } from "../../utils/money";
-import { computeLines, computeTotals, hasPricedLines, quotationGstLabel } from "../../utils/totals";
+import { freightSummaryLabel } from "../../data/commercialTerms";
+import { formatMoney, type QuotationCurrency } from "../../utils/money";
+import {
+  computeLines,
+  computeTotals,
+  hasPricedLines,
+  quotationGstLabel,
+  quotationHasDiscount,
+} from "../../utils/totals";
 import { AtplSignOff } from "./Closing";
 import { AtplCustomerMeta } from "./CustomerMeta";
 import { AtplFooter, japanContact } from "./Footer";
@@ -11,6 +18,7 @@ import { AtplHeader } from "./Header";
 import { AtplIntro } from "./Intro";
 import { AtplProductTable } from "./ProductTable";
 import { AtplCommercialSummary, AtplTermsSummary } from "./TermsSummary";
+import { AtplMeasure } from "./AtplMeasure";
 import { AtplTitle } from "./Title";
 
 type Props = {
@@ -49,6 +57,7 @@ function packParts(metrics: {
   gtcContinue: number;
   gtcItems: number[];
   gtcGap: number;
+  gtcBlock: number;
 }): PartsPage[] {
   const pages: PartsPage[] = [];
   const rows = metrics.rows;
@@ -105,28 +114,13 @@ function packParts(metrics: {
 
   placeLines();
 
-  let gtcIndex = 0;
-  const items = metrics.gtcItems;
-  while (gtcIndex < items.length) {
-    const heading = gtcIndex === 0 ? metrics.gtcTitle : metrics.gtcContinue;
-    let take = 0;
-    let used = heading;
-    while (gtcIndex + take < items.length) {
-      const next =
-        ceil(items[gtcIndex + take] ?? 0) +
-        (gtcIndex + take < items.length - 1 ? metrics.gtcGap : 0);
-      if (take > 0 && used + next > metrics.laterBudget) break;
-      used += next;
-      take += 1;
-    }
-    take = Math.max(1, take);
+  if (metrics.gtcItems.length > 0) {
     pages.push({
       kind: "gtc",
-      start: gtcIndex,
-      end: Math.min(items.length, gtcIndex + take),
-      showHeading: gtcIndex === 0,
+      start: 0,
+      end: metrics.gtcItems.length,
+      showHeading: true,
     });
-    gtcIndex += take;
   }
 
   return pages;
@@ -139,15 +133,25 @@ export function AtplPartsDocument({
   currency = "INR",
 }: Props) {
   const lines = computeLines(data);
-  const totals = computeTotals(data);
+  const japan = logoSrc === COMPANY.japanLogoSrc;
+  const totals = computeTotals(data, { japan });
   const showFigures =
     hasPricedLines(data) || data.freightAmount !== null || data.packingAmount !== null;
   const measureRef = useRef<HTMLDivElement>(null);
+  const [measureTick, setMeasureTick] = useState(0);
+  const relocateMeasure = useCallback(() => setMeasureTick((tick) => tick + 1), []);
   const [pages, setPages] = useState<PartsPage[]>([
     { kind: "lines", start: 0, end: lines.length, showIntro: true, showTotals: true },
   ]);
-  const japan = logoSrc === COMPANY.japanLogoSrc;
   const gstLabel = japan ? undefined : quotationGstLabel(data, lines);
+  const showDiscount = quotationHasDiscount(data);
+  const freightLabel = freightSummaryLabel(data.terms.priceBasis, japan);
+  const bankChargeText =
+    japan && showFigures
+      ? totals.bankCharges > 0
+        ? formatMoney(totals.bankCharges, currency)
+        : "Not applicable"
+      : "";
 
   useLayoutEffect(() => {
     const root = measureRef.current;
@@ -201,6 +205,7 @@ export function AtplPartsDocument({
           (item) => item.offsetHeight,
         ),
         gtcGap,
+        gtcBlock: outerHeight(gtcList),
       });
       setPages((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
     };
@@ -212,13 +217,13 @@ export function AtplPartsDocument({
       observer.disconnect();
       void fonts;
     };
-  }, [data, lines.length]);
+  }, [data, lines.length, measureTick]);
 
   const pageClass = `a4-page atpl-page${japan ? " atpl-page--japan" : " atpl-page--short"}`;
 
   return (
     <div className="q-document">
-      <div ref={measureRef} className="q-measure" aria-hidden="true">
+      <AtplMeasure rootRef={measureRef} className="q-measure" onRelocate={relocateMeasure}>
         <section className={pageClass} data-measure="page">
           <div data-measure="header">
             <AtplHeader logoSrc={logoSrc} />
@@ -242,22 +247,25 @@ export function AtplPartsDocument({
               lines={lines}
               currency={currency}
               amount="gross"
+              showDiscount={showDiscount}
               measure
             />
             <div data-measure="totals">
               <div className="atpl-balance">
-                <AtplTermsSummary terms={data.terms} japan={japan} />
+                <AtplTermsSummary terms={data.terms} japan={japan} bankChargeText={bankChargeText} />
                 <AtplCommercialSummary
                   totals={totals}
                   hasValues={showFigures}
                   currency={currency}
                   gstLabel={gstLabel}
                   largeGrand={japan}
+                  freightLabel={freightLabel}
+                  showBankCharges={japan}
                 />
               </div>
             </div>
             <div data-measure="remarks">
-              <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />
+              <AtplSignOff remarks={data.remarks} />
             </div>
             <p className="atpl-continue" data-measure="continue-note">
               Continuation of Quotation No. {data.quotationNumber || "—"}
@@ -275,7 +283,7 @@ export function AtplPartsDocument({
             <AtplFooter page={1} pageCount={2} {...japanContact(logoSrc)} />
           </div>
         </section>
-      </div>
+      </AtplMeasure>
       {pages.map((plan, index) => {
         const page = index + 1;
         const isLast = page === pages.length;
@@ -314,20 +322,23 @@ export function AtplPartsDocument({
                     lines={lines.slice(plan.start, plan.end)}
                     currency={currency}
                     amount="gross"
+                    showDiscount={showDiscount}
                   />
                   {plan.showTotals ? (
                     <>
                       <div className="atpl-balance">
-                        <AtplTermsSummary terms={data.terms} japan={japan} />
+                        <AtplTermsSummary terms={data.terms} japan={japan} bankChargeText={bankChargeText} />
                         <AtplCommercialSummary
                           totals={totals}
                           hasValues={showFigures}
                           currency={currency}
                           gstLabel={gstLabel}
                           largeGrand={japan}
+                          freightLabel={freightLabel}
+                          showBankCharges={japan}
                         />
                       </div>
-                      <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />
+                      <AtplSignOff remarks={data.remarks} />
                     </>
                   ) : null}
                 </>

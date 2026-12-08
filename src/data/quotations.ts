@@ -13,6 +13,7 @@ const emptyCustomer = (): Customer => ({
   kindAttention: "",
   designation: "",
   email: "",
+  phone: "",
   subject: "",
 });
 
@@ -26,6 +27,7 @@ const emptyTerms = (): CommercialTerms => ({
   warranty: "",
   validity: "",
   scopeOfSupply: "",
+  paymentTermsCustom: "",
 });
 
 const emptyPreparedBy = (): PreparedBy => ({
@@ -138,6 +140,7 @@ export const sampleQuotation = (): QuotationData => ({
     kindAttention: "Dinesh Jambani",
     designation: "Purchase Manager",
     email: "dinesh.jambani@heromotocorp.com",
+    phone: "+91 98765 43210",
     subject: "Quotation for Uryu Make Pulse Tool Spares",
   },
   annexures: [
@@ -163,13 +166,14 @@ export const sampleQuotation = (): QuotationData => ({
     priceBasis: "Ex-Works Pune",
     tax: "GST extra as applicable",
     deliverySchedule: "4–6 weeks from PO",
-    freightInsurance: "2%",
-    paymentTerms: "100% against Proforma Invoice",
-    packingForwarding: "Extra at actuals",
+    freightInsurance: "Extra",
+    paymentTerms: "100% advance against Proforma Invoice (PI) before dispatch.",
+    packingForwarding: "Extra",
     warranty: "12 months from the date of invoice",
     validity: "30 days from quotation date",
     scopeOfSupply:
       "Supply only; installation and commissioning are not in scope.",
+    paymentTermsCustom: "",
   },
   remarks: "",
   isoCode: "ISO: F-PUR-03",
@@ -192,6 +196,7 @@ export const sampleLongQuotation = (): QuotationData => ({
     kindAttention: "Dinesh Jambani",
     designation: "Purchase Manager",
     email: "dinesh.jambani@heromotocorp.com",
+    phone: "+91 98765 43210",
     subject: "Quotation for Uryu Make Pulse Tool Spares & Accessories",
   },
   annexures: [
@@ -206,13 +211,14 @@ export const sampleLongQuotation = (): QuotationData => ({
     priceBasis: "Ex-Works Pune",
     tax: "GST extra as applicable",
     deliverySchedule: "8–10 weeks from PO",
-    freightInsurance: "2%",
-    paymentTerms: "100% against Proforma Invoice",
-    packingForwarding: "Extra at actuals",
+    freightInsurance: "Extra",
+    paymentTerms: "100% advance against Proforma Invoice (PI) before dispatch.",
+    packingForwarding: "Extra",
     warranty: "12 months from the date of invoice",
     validity: "30 days from quotation date",
     scopeOfSupply:
       "Supply only; installation and commissioning are not in scope.",
+    paymentTermsCustom: "",
   },
   remarks: "",
   isoCode: "ISO: F-PUR-03",
@@ -270,50 +276,3 @@ function longSpares(): QuotationItem[] {
     spare("U-CPL-038", "Nitto Style Coupler 3/8\"", 12, 210),
   ];
 }
-
-export const TERM_OPTIONS = {
-  priceBasis: ["Ex-Works Pune", "Ex-Works Nagoya", "FOR destination"],
-  tax: ["GST extra as applicable", "GST included", "Taxes extra"],
-  deliverySchedule: [
-    "Ex-stock, subject to prior sale",
-    "2–3 weeks from PO",
-    "4–6 weeks from PO",
-    "8–10 weeks from PO",
-    "As per mutually agreed schedule",
-  ],
-  freightInsurance: [
-    "2%",
-    "Extra at actuals",
-    "Inclusive",
-    "To pay at destination",
-    "Ex-works, freight extra",
-  ],
-  paymentTerms: [
-    "100% against Proforma Invoice",
-    "50% advance, 50% before dispatch",
-    "30 days from invoice date",
-    "Letter of Credit at sight",
-  ],
-  packingForwarding: [
-    "Extra at actuals",
-    "Inclusive",
-    "As applicable",
-  ],
-  warranty: [
-    "12 months from the date of invoice",
-    "12 months from the date of commissioning",
-    "As per manufacturer's standard warranty",
-    "Not applicable",
-  ],
-  validity: [
-    "15 days from quotation date",
-    "30 days from quotation date",
-    "45 days from quotation date",
-    "60 days from quotation date",
-  ],
-  scopeOfSupply: [
-    "Supply only; installation and commissioning are not in scope.",
-    "Supply, installation and commissioning",
-    "As per agreed scope",
-  ],
-} as const;

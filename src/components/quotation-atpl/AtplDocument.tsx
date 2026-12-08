@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { COMPANY } from "../../data/company";
 import type { QuotationData } from "../../types/quotation";
 import {
@@ -7,6 +7,7 @@ import {
   type AnnexurePageMetrics,
   type QuotePagePlan,
 } from "../../utils/annexurePagination";
+import { freightSummaryLabel } from "../../data/commercialTerms";
 import { formatMoney, type QuotationCurrency } from "../../utils/money";
 import {
   computeAnnexures,
@@ -14,6 +15,7 @@ import {
   computeTotals,
   hasPricedLines,
   quotationGstLabel,
+  quotationHasDiscount,
   type ComputedAnnexure,
 } from "../../utils/totals";
 import { AtplSignOff } from "./Closing";
@@ -22,6 +24,7 @@ import { AtplFooter, japanContact } from "./Footer";
 import { AtplGeneralTerms, AtplGeneralTermsMeasure } from "./GeneralTerms";
 import { AtplHeader } from "./Header";
 import { AtplIntro } from "./Intro";
+import { AtplMeasure } from "./AtplMeasure";
 import { AtplPartsDocument } from "./AtplPartsDocument";
 import { AtplProductTable } from "./ProductTable";
 import { AtplTermsSummary, AtplCommercialSummary } from "./TermsSummary";
@@ -119,6 +122,7 @@ function readMetrics(root: HTMLElement, annexureCount: number): AnnexurePageMetr
       (item) => item.offsetHeight,
     ),
     gtcGap,
+    gtcBlock: outerHeight(gtcList),
   };
 }
 
@@ -249,12 +253,24 @@ function TermsAndSummary({
 }) {
   return (
     <div className="atpl-balance">
-      <AtplTermsSummary terms={data.terms} japan={japan} />
+      <AtplTermsSummary
+        terms={data.terms}
+        japan={japan}
+        bankChargeText={
+          japan && showFigures
+            ? totals.bankCharges > 0
+              ? formatMoney(totals.bankCharges, currency)
+              : "Not applicable"
+            : ""
+        }
+      />
       <AtplCommercialSummary
         totals={totals}
         hasValues={showFigures}
         currency={currency}
         gstLabel={gstLabel}
+        freightLabel={freightSummaryLabel(data.terms.priceBasis, japan)}
+        showBankCharges={japan}
       />
     </div>
   );
@@ -277,12 +293,16 @@ function AtplAnnexureDocument({
   currency = "INR",
 }: AtplDocumentProps) {
   const annexures = computeAnnexures(data);
-  const totals = computeTotals(data);
+  const japan = logoSrc === COMPANY.japanLogoSrc;
+  const totals = computeTotals(data, { japan });
   const showFigures =
     hasPricedLines(data) || data.freightAmount !== null || data.packingAmount !== null;
   const gstLabel =
     logoSrc === COMPANY.japanLogoSrc ? undefined : quotationGstLabel(data, computeLines(data));
+  const showDiscount = quotationHasDiscount(data);
   const measureRef = useRef<HTMLDivElement>(null);
+  const [measureTick, setMeasureTick] = useState(0);
+  const relocateMeasure = useCallback(() => setMeasureTick((tick) => tick + 1), []);
   const [plan, setPlan] = useState<QuotePagePlan[]>([
     { kind: "summary", rowStart: 0, rowEnd: annexures.length, showIntro: true, showTotals: true },
   ]);
@@ -307,7 +327,7 @@ function AtplAnnexureDocument({
       observer.disconnect();
       void fonts;
     };
-  }, [data, annexures.length]);
+  }, [data, annexures.length, measureTick]);
 
   const summaryRows = padSummaryRows([
     {
@@ -330,7 +350,7 @@ function AtplAnnexureDocument({
 
   return (
     <div className="q-document">
-      <div ref={measureRef}>
+      <AtplMeasure rootRef={measureRef} className="q-measure-host" onRelocate={relocateMeasure}>
         <MeasureSheet
           data={data}
           annexures={annexures}
@@ -340,8 +360,9 @@ function AtplAnnexureDocument({
           logoSrc={logoSrc}
           summaryRows={summaryRows}
           gstLabel={gstLabel}
+          showDiscount={showDiscount}
         />
-      </div>
+      </AtplMeasure>
       {plan.map((pagePlan, index) => (
         <QuoteSheet
           key={`${pagePlan.kind}-${index}`}
@@ -354,6 +375,7 @@ function AtplAnnexureDocument({
           currency={currency}
           logoSrc={logoSrc}
           gstLabel={gstLabel}
+          showDiscount={showDiscount}
           page={index + 1}
           pageCount={plan.length}
           compareOverlay={compareOverlay && index === 0}
@@ -372,6 +394,7 @@ function MeasureSheet({
   logoSrc,
   summaryRows,
   gstLabel,
+  showDiscount,
 }: {
   data: QuotationData;
   annexures: ComputedAnnexure[];
@@ -381,6 +404,7 @@ function MeasureSheet({
   logoSrc?: string;
   summaryRows: SummaryRow[];
   gstLabel?: string;
+  showDiscount: boolean;
 }) {
   return (
     <div className="q-measure" aria-hidden="true">
@@ -418,7 +442,7 @@ function MeasureSheet({
             />
           </div>
           <div className="atpl-measure-slot" data-measure="remarks">
-            <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />
+            <AtplSignOff remarks={data.remarks} />
           </div>
           <p className="atpl-continue" data-measure="continue-note">
             Continuation of Quotation No. {data.quotationNumber || "—"}
@@ -437,6 +461,7 @@ function MeasureSheet({
               key={annexure.id}
               lines={annexure.lines}
               currency={currency}
+              showDiscount={showDiscount}
               measureIndex={index}
               heading={{ code: annexure.code, description: annexure.description }}
               subtotal={{
@@ -472,6 +497,7 @@ function QuoteSheet({
   currency,
   logoSrc,
   gstLabel,
+  showDiscount,
   page,
   pageCount,
   compareOverlay,
@@ -485,6 +511,7 @@ function QuoteSheet({
   currency: QuotationCurrency;
   logoSrc?: string;
   gstLabel?: string;
+  showDiscount: boolean;
   page: number;
   pageCount: number;
   compareOverlay: boolean;
@@ -538,6 +565,7 @@ function QuoteSheet({
                   <AtplProductTable
                     lines={annexure.lines.slice(block.lineStart, block.lineEnd)}
                     currency={currency}
+                    showDiscount={showDiscount}
                     heading={
                       block.showHeading
                         ? { code: annexure.code, description: annexure.description }
@@ -637,7 +665,7 @@ function SummaryBody({
             gstLabel={gstLabel}
             japan={japan}
           />
-          <AtplSignOff preparedBy={data.preparedBy} remarks={data.remarks} />
+          <AtplSignOff remarks={data.remarks} />
         </>
       ) : null}
     </>

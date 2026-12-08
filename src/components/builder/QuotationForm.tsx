@@ -1,5 +1,15 @@
 import type { ChangeEvent } from "react";
-import { TERM_OPTIONS, emptyAnnexure, emptyItem, nextAnnexureCode } from "../../data/quotations";
+import {
+  CHARGE_OPTIONS,
+  CUSTOM_PAYMENT,
+  INDIA_PAYMENT_OPTIONS,
+  INDIA_PRICE_OPTIONS,
+  JAPAN_PAYMENT_OPTIONS,
+  JAPAN_PRICE_OPTIONS,
+  QUOTATION_VALIDITY,
+  freightAmountLabel,
+} from "../../data/commercialTerms";
+import { emptyAnnexure, emptyItem, nextAnnexureCode } from "../../data/quotations";
 import type {
   Annexure,
   CommercialTerms,
@@ -10,6 +20,7 @@ import type {
 
 type QuotationFormProps = {
   data: QuotationData;
+  japan?: boolean;
   onChange: (next: QuotationData) => void;
 };
 
@@ -86,7 +97,7 @@ function numberOrNull(value: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-export function QuotationForm({ data, onChange }: QuotationFormProps) {
+export function QuotationForm({ data, japan = false, onChange }: QuotationFormProps) {
   const onField =
     (key: keyof QuotationData) =>
     (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -141,6 +152,15 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
             value={data.customer.email}
             onChange={(e) =>
               onChange(patchCustomer(data, { email: e.target.value }))
+            }
+          />
+        </label>
+        <label>
+          Phone
+          <input
+            value={data.customer.phone}
+            onChange={(e) =>
+              onChange(patchCustomer(data, { phone: e.target.value }))
             }
           />
         </label>
@@ -210,6 +230,10 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
               })
             }
           />
+        </label>
+        <label>
+          Validity
+          <input value={QUOTATION_VALIDITY} readOnly />
         </label>
       </section>
 
@@ -456,66 +480,135 @@ export function QuotationForm({ data, onChange }: QuotationFormProps) {
 
       <section>
         <h3>Commercial Terms</h3>
-        {(
-          [
-            ["priceBasis", "Prices"],
-            ["tax", "Tax"],
-            ["paymentTerms", "Payment Terms"],
-            ["deliverySchedule", "Delivery Schedule"],
-            ["packingForwarding", "Packaging"],
-            ["freightInsurance", "Freight (2%)"],
-            ["warranty", "Warranty"],
-            ["validity", "Validity"],
-            ["scopeOfSupply", "Scope of Supply"],
-          ] as const
-        ).map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <select
-              value={data.terms[key]}
-              onChange={(e) => onChange(patchTerms(data, { [key]: e.target.value }))}
-            >
-              <option value="">Select</option>
-              {TERM_OPTIONS[key].map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+        <label>
+          Prices
+          <select
+            value={data.terms.priceBasis}
+            onChange={(e) => onChange(patchTerms(data, { priceBasis: e.target.value }))}
+          >
+            <option value="">Select</option>
+            {(japan ? JAPAN_PRICE_OPTIONS : INDIA_PRICE_OPTIONS).map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        {japan ? null : (
+          <label>
+            Tax
+            <input
+              value={data.terms.tax}
+              placeholder="Enter tax details or percentage"
+              onChange={(e) => onChange(patchTerms(data, { tax: e.target.value }))}
+            />
           </label>
-        ))}
+        )}
         <label>
-          Freight &amp; Insurance amount
+          Payment Terms
+          <select
+            value={data.terms.paymentTerms}
+            onChange={(e) => onChange(patchTerms(data, { paymentTerms: e.target.value }))}
+          >
+            <option value="">Select</option>
+            {(japan ? JAPAN_PAYMENT_OPTIONS : INDIA_PAYMENT_OPTIONS).map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!japan && data.terms.paymentTerms === CUSTOM_PAYMENT ? (
+          <label>
+            Custom payment terms
+            <textarea
+              rows={3}
+              value={data.terms.paymentTermsCustom}
+              placeholder="Enter the payment terms to print on the quotation"
+              onChange={(e) => onChange(patchTerms(data, { paymentTermsCustom: e.target.value }))}
+            />
+          </label>
+        ) : null}
+        <label>
+          Packing
+          <select
+            value={data.terms.packingForwarding}
+            onChange={(e) => onChange(patchTerms(data, { packingForwarding: e.target.value }))}
+          >
+            <option value="">Select</option>
+            {CHARGE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        {data.terms.packingForwarding === "Extra" ? (
+          <label>
+            Packing &amp; Forwarding amount
+            <input
+              type="number"
+              value={data.packingAmount ?? ""}
+              placeholder="Enter the packing amount"
+              onChange={(e) => onChange({ ...data, packingAmount: numberOrNull(e.target.value) })}
+            />
+          </label>
+        ) : null}
+        <label>
+          Freight
+          <select
+            value={data.terms.freightInsurance}
+            onChange={(e) => onChange(patchTerms(data, { freightInsurance: e.target.value }))}
+          >
+            <option value="">Select</option>
+            {CHARGE_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+        {data.terms.freightInsurance === "Extra" ? (
+          <label>
+            {freightAmountLabel(data.terms.priceBasis, japan)}
+            <input
+              type="number"
+              value={data.freightAmount ?? ""}
+              placeholder="Enter the freight amount"
+              onChange={(e) => onChange({ ...data, freightAmount: numberOrNull(e.target.value) })}
+            />
+          </label>
+        ) : null}
+        <label>
+          Delivery
           <input
-            type="number"
-            value={data.freightAmount ?? ""}
-            placeholder="Exclusive of GST"
-            onChange={(e) => onChange({ ...data, freightAmount: numberOrNull(e.target.value) })}
+            value={data.terms.deliverySchedule}
+            placeholder="Enter the delivery timeline or terms"
+            onChange={(e) => onChange(patchTerms(data, { deliverySchedule: e.target.value }))}
           />
         </label>
-        <label>
-          Packing &amp; Forwarding amount
-          <input
-            type="number"
-            value={data.packingAmount ?? ""}
-            placeholder="Exclusive of GST"
-            onChange={(e) => onChange({ ...data, packingAmount: numberOrNull(e.target.value) })}
-          />
-        </label>
-        <label>
-          GST % on freight &amp; packing
-          <input
-            type="number"
-            value={data.chargeGstRate ?? ""}
-            placeholder="Blank if these charges are not taxable"
-            onChange={(e) => onChange({ ...data, chargeGstRate: numberOrNull(e.target.value) })}
-          />
-        </label>
-        <p className="builder-form__hint">
-          These amounts are entered manually and stay out of the annexure subtotals. GST is
-          added once, on the component taxable values and on these charges only when a rate
-          is entered here.
-        </p>
+        {japan ? (
+          <p className="builder-form__hint">
+            Bank charges of ¥10,000 are added when the order value is below ¥1,000,000. They
+            are not added when the order value is ¥1,000,000 or more.
+          </p>
+        ) : (
+          <>
+            <label>
+              GST % on freight &amp; packing
+              <input
+                type="number"
+                value={data.chargeGstRate ?? ""}
+                placeholder="Blank if these charges are not taxable"
+                onChange={(e) => onChange({ ...data, chargeGstRate: numberOrNull(e.target.value) })}
+              />
+            </label>
+            <p className="builder-form__hint">
+              Inclusive packing or freight prints as zero. Extra uses the amount entered here.
+              These amounts stay out of the annexure subtotals.
+            </p>
+          </>
+        )}
       </section>
 
       <section>

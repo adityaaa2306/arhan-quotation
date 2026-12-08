@@ -85,9 +85,9 @@ function integerToIndianWords(value: number): string {
 export function formatINR(value: number | null | undefined): string {
   if (!isFiniteNumber(value)) return "";
   return new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(value));
 }
 
 export function formatINRCurrency(
@@ -107,9 +107,9 @@ export function formatMoney(
   if (!isFiniteNumber(value)) return "";
   if (currency === "INR") return formatINRCurrency(value);
   const absolute = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Math.abs(value));
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(Math.abs(value)));
   return value < 0 ? `- ¥ ${absolute}` : `¥ ${absolute}`;
 }
 
@@ -119,18 +119,14 @@ export function amountInIndianWords(
 ): string {
   if (!isFiniteNumber(amount) || amount < 0) return "";
 
-  const rounded = Math.round(amount * 100) / 100;
-  const rupees = Math.floor(rounded);
-  const paise = Math.round((rounded - rupees) * 100);
-
+  const rupees = Math.round(amount);
   const rupeeWords = integerToIndianWords(rupees) || "Zero";
-  const paiseWords = paise ? ` and ${twoDigits(paise)} Paise` : "";
 
   if (options?.rupeesPosition === "after") {
-    return `${rupeeWords} Rupees${paiseWords} Only`;
+    return `${rupeeWords} Rupees Only`;
   }
 
-  return `Rupees ${rupeeWords}${paiseWords} Only`;
+  return `Rupees ${rupeeWords} Only`;
 }
 
 function integerToInternationalWords(value: number): string {
@@ -165,10 +161,7 @@ export function amountInWords(
   }
   if (!isFiniteNumber(amount) || amount < 0) return "";
 
-  const rounded = Math.round(amount * 100) / 100;
-  const yen = Math.floor(rounded);
-  const sen = Math.round((rounded - yen) * 100);
+  const yen = Math.round(amount);
   const yenWords = integerToInternationalWords(yen) || "Zero";
-  const senWords = sen ? ` and ${twoDigits(sen)} Sen` : "";
-  return `${yenWords} Yen${senWords} Only`;
+  return `${yenWords} Yen Only`;
 }

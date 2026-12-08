@@ -56,6 +56,7 @@ export type AnnexurePageMetrics = {
   gtcContinueTitle: number;
   gtcItemHeights: number[];
   gtcGap: number;
+  gtcBlock: number;
 };
 
 function ceil(n: number) {
@@ -278,35 +279,19 @@ export function packQuotePages(metrics: AnnexurePageMetrics): QuotePagePlan[] {
     });
   }
 
-  attachGtc(pages, metrics, nextBudget);
+  attachGtc(pages, metrics);
   return pages.length > 0
     ? pages
     : [{ kind: "summary", rowStart: 0, rowEnd: 0, showIntro: true, showTotals: true }];
 }
 
-function attachGtc(pages: QuotePagePlan[], metrics: AnnexurePageMetrics, nextBudget: number) {
+function attachGtc(pages: QuotePagePlan[], metrics: AnnexurePageMetrics) {
   const items = metrics.gtcItemHeights;
   if (items.length === 0) return;
-  let index = 0;
-  const gtcBudget = nextBudget;
-  while (index < items.length) {
-    const heading = index === 0 ? ceil(metrics.gtcTitle) : ceil(metrics.gtcContinueTitle);
-    let take = 0;
-    let used = heading;
-    while (index + take < items.length) {
-      const next = ceil(items[index + take] ?? 0) + (index + take < items.length - 1 ? ceil(metrics.gtcGap) : 0);
-      if (take > 0 && used + next > gtcBudget) break;
-      used += next;
-      take += 1;
-      if (take === 1 && used > gtcBudget) break;
-    }
-    take = Math.max(1, take);
-    pages.push({
-      kind: "gtc",
-      gtcStart: index,
-      gtcEnd: Math.min(items.length, index + take),
-      showHeading: index === 0,
-    });
-    index += take;
-  }
+  pages.push({
+    kind: "gtc",
+    gtcStart: 0,
+    gtcEnd: items.length,
+    showHeading: true,
+  });
 }

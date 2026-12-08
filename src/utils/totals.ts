@@ -1,3 +1,8 @@
+import {
+  isInclusive,
+  JAPAN_BANK_CHARGE,
+  JAPAN_BANK_CHARGE_THRESHOLD,
+} from "../data/commercialTerms";
 import type {
   Annexure,
   ComputedLine,
@@ -51,6 +56,12 @@ export function computeLines(data: QuotationData): ComputedLine[] {
     .map((item, index) => computeLine(item, index + 1));
 }
 
+export function quotationHasDiscount(data: QuotationData): boolean {
+  return data.annexures.some((annexure) =>
+    annexure.items.some((item) => (item.discount ?? 0) > 0),
+  );
+}
+
 export function hasPricedLines(data: QuotationData): boolean {
   return data.annexures.some((annexure) =>
     annexure.items.some((item) => item.quantity !== null && item.unitPrice !== null),
@@ -75,13 +86,32 @@ export function quotationGstLabel(data: QuotationData, lines: ComputedLine[]): s
     if (line.taxableValue === null || line.gst === null) continue;
     rates.add(line.gst);
   }
-  const charges = (data.freightAmount ?? 0) + (data.packingAmount ?? 0);
+  const charges = effectiveFreightAmount(data) + effectivePackingAmount(data);
   if (charges !== 0 && data.chargeGstRate !== null) rates.add(data.chargeGstRate);
   if (rates.size === 1) return `GST Amount (${[...rates][0]}%)`;
   return "GST Amount";
 }
 
-export function computeTotals(data: QuotationData): QuotationTotals {
+export function effectiveFreightAmount(data: QuotationData): number {
+  if (isInclusive(data.terms.freightInsurance)) return 0;
+  return data.freightAmount ?? 0;
+}
+
+export function effectivePackingAmount(data: QuotationData): number {
+  if (isInclusive(data.terms.packingForwarding)) return 0;
+  return data.packingAmount ?? 0;
+}
+
+/** ¥10,000 when a Japan order is priced and its goods value is below ¥1,000,000. */
+export function japanBankCharge(subTotal: number, hasOrder: boolean): number {
+  if (!hasOrder || subTotal >= JAPAN_BANK_CHARGE_THRESHOLD) return 0;
+  return JAPAN_BANK_CHARGE;
+}
+
+export function computeTotals(
+  data: QuotationData,
+  options?: { japan?: boolean },
+): QuotationTotals {
   const annexures = computeAnnexures(data);
   const subTotal = annexures.reduce((sum, annexure) => sum + annexure.subtotal, 0);
   const componentGst = annexures.reduce(
@@ -93,18 +123,27 @@ export function computeTotals(data: QuotationData): QuotationTotals {
       }, 0),
     0,
   );
-  const freightAmount = data.freightAmount ?? 0;
-  const packingAmount = data.packingAmount ?? 0;
+  const freightAmount = effectiveFreightAmount(data);
+  const packingAmount = effectivePackingAmount(data);
   const chargeGst =
     data.chargeGstRate === null
       ? 0
       : ((freightAmount + packingAmount) * data.chargeGstRate) / 100;
   const gstAmount = componentGst + chargeGst;
-  const rawGrand = subTotal + freightAmount + packingAmount + gstAmount;
+  const bankCharges = options?.japan ? japanBankCharge(subTotal, hasPricedLines(data)) : 0;
+  const rawGrand = subTotal + freightAmount + packingAmount + gstAmount + bankCharges;
   const grandTotal = Math.round(rawGrand);
   const roundOff = grandTotal - rawGrand;
 
-  return { subTotal, freightAmount, packingAmount, gstAmount, roundOff, grandTotal };
+  return {
+    subTotal,
+    freightAmount,
+    packingAmount,
+    gstAmount,
+    bankCharges,
+    roundOff,
+    grandTotal,
+  };
 }
 
 export function paddedLines(lines: ComputedLine[], minRows = MIN_BODY_ROWS): ComputedLine[] {

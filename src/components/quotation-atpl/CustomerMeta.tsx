@@ -1,3 +1,4 @@
+import { QUOTATION_VALIDITY } from "../../data/commercialTerms";
 import type { Customer, PreparedBy } from "../../types/quotation";
 
 type Props = {
@@ -13,7 +14,6 @@ function Panel({
   title,
   rows,
   tableClassName = "atpl-panel",
-  fillRest = false,
 }: {
   title: string;
   rows: {
@@ -22,8 +22,9 @@ function Panel({
     wrap?: boolean;
   }[];
   tableClassName?: string;
-  fillRest?: boolean;
 }) {
+  const head = rows.slice(0, -1);
+  const last = rows[rows.length - 1];
   return (
     <section className="atpl-block">
       <div className="atpl-label atpl-label--cut">{title}</div>
@@ -34,18 +35,23 @@ function Panel({
           <col />
         </colgroup>
         <tbody>
-          {rows.map((row) => (
+          {head.map((row) => (
             <tr key={row.label} className={row.wrap ? "atpl-panel__wrap" : undefined}>
               <th scope="row">{row.label}</th>
               <td className="atpl-panel__colon">:</td>
               <td className="atpl-panel__value">{row.value}</td>
             </tr>
           ))}
-          {fillRest ? (
-            <tr className="atpl-panel__filler" aria-hidden="true">
-              <th />
-              <td className="atpl-panel__colon" />
-              <td />
+          <tr className="atpl-panel__filler" aria-hidden="true">
+            <th />
+            <td className="atpl-panel__colon" />
+            <td />
+          </tr>
+          {last ? (
+            <tr className={last.wrap ? "atpl-panel__wrap" : undefined}>
+              <th scope="row">{last.label}</th>
+              <td className="atpl-panel__colon">:</td>
+              <td className="atpl-panel__value">{last.value}</td>
             </tr>
           ) : null}
         </tbody>
@@ -76,12 +82,12 @@ export function AtplCustomerMeta({
           { label: "Kind Attn.", value: customer.kindAttention },
           { label: "Designation", value: customer.designation },
           { label: "Email ID", value: customer.email },
+          { label: "Phone", value: customer.phone },
         ]}
       />
       <Panel
         title="QUOTATION DETAILS"
         tableClassName="atpl-panel atpl-panel--details"
-        fillRest
         rows={[
           { label: "Quotation No.", value: quotationNumber },
           { label: "Revision", value: revision },
@@ -92,6 +98,7 @@ export function AtplCustomerMeta({
             value: preparedByValue(preparedBy),
             wrap: true,
           },
+          { label: "Validity", value: QUOTATION_VALIDITY, wrap: true },
         ]}
       />
       <table className="atpl-panel atpl-subject">
