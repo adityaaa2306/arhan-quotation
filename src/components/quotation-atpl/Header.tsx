@@ -22,7 +22,7 @@ export function AtplHeader({ logoSrc = COMPANY.logoSrc }: { logoSrc?: string }) 
             </h1>
             <p className="atpl-banner__tagline">
               <span>
-                Professional Japanese Machine Tools Automation, Engineering and Technology Solutions
+                {COMPANY.tagline}
               </span>
             </p>
             <div className="atpl-banner__info">

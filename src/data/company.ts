@@ -2,7 +2,7 @@ export const COMPANY = {
   legalName: "ARHAN TECHNOLOGIES PVT. LTD.",
   shortName: "Arhan Technologies Pvt. Ltd.",
   tagline:
-    "Professional Japanese Machine Tools Automation, Engineering and Technology Solutions",
+    "Professional Japanese Machine Tools, Automation, Engineering and Technology Solutions",
   corporateOffice:
     "706, 7th Floor, Konark Alpha Nagar Road, Kharadi, Pune 411014 India",
   factory:

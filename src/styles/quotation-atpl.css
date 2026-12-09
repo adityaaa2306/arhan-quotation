@@ -134,7 +134,7 @@
   max-width: none;
   color: #e87522;
   font-size: 6.7pt;
-  font-weight: 300;
+  font-weight: 700;
   line-height: 1;
   text-align: center;
   white-space: nowrap;
@@ -782,6 +782,16 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
+
+.atpl-page .atpl-annex-summary thead th {
+  border-width: 0.18mm;
+  border-style: solid;
+  border-top-color: #e87522;
+  border-bottom-color: #e87522;
+  border-left-color: #c45c16;
+  border-right-color: #c45c16;
+  box-shadow: none;
+}
 .atpl-annex-summary td:nth-child(2) { text-align: left; }
 .atpl-annex-summary td.money { font-weight: 300; }
 .atpl-annex-summary td {
@@ -842,8 +852,14 @@
   height: auto;
 }
 
-.atpl-balance .atpl-panel__col-term { width: 42mm; }
-.atpl-balance .atpl-panel__col-colon { width: 5mm; }
+.atpl-balance .atpl-panel--terms {
+  table-layout: auto;
+}
+
+.atpl-balance .atpl-panel__col-term,
+.atpl-balance .atpl-panel__col-colon {
+  width: auto;
+}
 
 .atpl-balance .atpl-panel--terms tr {
   height: 6.6mm;
@@ -873,14 +889,16 @@
 }
 
 .atpl-balance .atpl-panel--terms th {
+  width: 0;
   white-space: nowrap;
-  padding-right: 1mm;
+  padding-right: 0.75em;
 }
 
 .atpl-balance .atpl-panel--terms td.atpl-panel__colon {
+  width: 0;
   padding-left: 0;
-  padding-right: 0;
-  text-align: center;
+  padding-right: 1.2mm;
+  text-align: left;
   white-space: nowrap;
 }
 
@@ -1011,6 +1029,16 @@
 .atpl-page--short .atpl-balance .atpl-panel--terms td {
   min-height: 5.6mm;
   padding: 0.85mm 1.4mm;
+}
+
+.atpl-page--short .atpl-balance .atpl-panel--terms th {
+  padding-right: 0.75em;
+}
+
+.atpl-page--short .atpl-balance .atpl-panel--terms td.atpl-panel__colon {
+  padding-left: 0;
+  padding-right: 1.2mm;
+  text-align: left;
 }
 
 .atpl-page--short .atpl-balance .atpl-panel__scope th,
